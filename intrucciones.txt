@@ -1,0 +1,22 @@
+1.- Usaremos la estructura DTO, DAO, Controller y view para todo el CRUD que corresponde
+2.- La estructura que Usaremos sera:
+ View:
+   Clentes:
+      index.php
+      modal_crear.php
+      modal_editar.php
+   Productos:
+      index.php
+      modal_crear.php
+      modal_editar.php
+
+3.- Todo el codigo como javascript debe ir en la ruta de assets/js/modulos/ con sus respectvos nombres:
+a) Modulo de clientes: assets/js/modulos/clientes/clientes.js
+b) Modulo de productos: assets/js/modulos/productos/productos.js
+
+4.- Los ajustes de base de datos se encuentran en Includes/config.php
+5.- Para todo el frontend usaras la carpeta /dist ahi, estan las plantillas y elementos de AdminLTE
+6.- Todo nombre debe llevar "Sonia" a secas, como desarrollador "Software Escobedo"
+7.- Todo modulo / vista que permita filtros por fecha, lo debes incluir 
+8.- En cada archivo PHP como DTO, DAO, Controller debe llevar comentarios de que hace, tipo etc 
+9.- La ruta de la imagen de logotipo de la empresa debe ir en assets/img/
