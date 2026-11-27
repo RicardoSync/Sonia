@@ -14,6 +14,8 @@
  */
 
 require_once __DIR__ . '/../Includes/auth.php';
+require_once __DIR__ . '/../Includes/TenantManager.php';
+require_once __DIR__ . '/../Includes/Mailer.php';
 require_once __DIR__ . '/../DAO/UsuarioDAO.php';
 require_once __DIR__ . '/../DTO/UsuarioDTO.php';
 
@@ -187,7 +189,7 @@ class UsuarioController
     }
 
     /**
-     * Impide eliminar el usuario único de la cuenta.
+     * Impide eliminar el usuario único directamente sin confirmación por correo.
      *
      * @param int $id ID del usuario
      * @return array<string, mixed>
@@ -196,8 +198,89 @@ class UsuarioController
     {
         return [
             'ok' => false,
-            'mensaje' => 'No es posible eliminar la cuenta principal del sistema.',
+            'mensaje' => 'Para eliminar tu cuenta debes confirmarla mediante tu contraseña y el correo de verificación.',
         ];
+    }
+
+    /**
+     * Solicita la eliminación permanente de la cuenta y su base de datos:
+     * 1) Valida la contraseña actual de inicio de sesión.
+     * 2) Genera un enlace de confirmación con vigencia máxima de 5 minutos.
+     * 3) Envía el correo de confirmación al correo registrado de la cuenta.
+     *
+     * @param array<string, mixed> $input Datos recibidos (`password`)
+     * @return array<string, mixed>
+     */
+    public function solicitarEliminacion(array $input): array
+    {
+        $idActual = (int) ($_SESSION['id_usuario'] ?? 0);
+        $correoSesion = TenantManager::normalizarClave((string) ($_SESSION['tenant_email'] ?? $_SESSION['usuario_login'] ?? ''));
+        $dbSesion = trim((string) ($_SESSION['tenant_db'] ?? ''));
+        $passwordActual = (string) ($input['password'] ?? '');
+
+        if ($idActual <= 0 || $correoSesion === '' || $dbSesion === '') {
+            return ['ok' => false, 'mensaje' => 'Sesión no válida para solicitar la eliminación de la cuenta.'];
+        }
+
+        if ($passwordActual === '') {
+            return ['ok' => false, 'mensaje' => 'Ingresa tu contraseña actual para continuar.'];
+        }
+
+        $usuario = $this->usuarioDAO->obtenerPorId($idActual);
+        if (!$usuario || $usuario->getPassword() === null) {
+            return ['ok' => false, 'mensaje' => 'No se pudo localizar tu cuenta de usuario.'];
+        }
+
+        if (!password_verify($passwordActual, $usuario->getPassword())) {
+            usleep(350000);
+            return ['ok' => false, 'mensaje' => 'La contraseña actual ingresada es incorrecta.'];
+        }
+
+        $correoDestino = TenantManager::normalizarClave($usuario->getUsuario());
+        if (!filter_var($correoDestino, FILTER_VALIDATE_EMAIL)) {
+            return [
+                'ok' => false,
+                'mensaje' => 'Tu cuenta no tiene un correo electrónico válido vinculado en tenants.json para confirmar la eliminación.',
+            ];
+        }
+
+        $tm = new TenantManager();
+        $dbMapeada = $tm->obtenerDbPorCorreo($correoDestino);
+        if ($dbMapeada === null || $dbMapeada !== $dbSesion) {
+            return [
+                'ok' => false,
+                'mensaje' => 'Esta cuenta no está vinculada individualmente en Includes/tenants.json y no puede eliminarse desde aquí.',
+            ];
+        }
+
+        $solicitud = $tm->crearSolicitudEliminacion($correoDestino, $dbMapeada);
+        if (empty($solicitud['ok']) || empty($solicitud['token'])) {
+            return [
+                'ok' => false,
+                'mensaje' => (string) ($solicitud['mensaje'] ?? 'No se pudo generar el enlace de confirmación.'),
+            ];
+        }
+
+        $urlConfirmacion = obtenerUrlAbsolutaBase() . '/eliminar_cuenta.php?token=' . urlencode((string) $solicitud['token']);
+        $mailer = new SoniaMailer();
+        $envio = $mailer->enviarCorreoEliminacion($correoDestino, $urlConfirmacion, 5);
+
+        if (empty($envio['ok'])) {
+            return [
+                'ok' => false,
+                'mensaje' => (string) ($envio['mensaje'] ?? 'No se pudo enviar el correo de confirmación.'),
+            ];
+        }
+
+        $resp = [
+            'ok' => true,
+            'mensaje' => $envio['mensaje'],
+            'expira_minutos' => 5,
+        ];
+        if (!empty($envio['enlace_local'])) {
+            $resp['enlace_local'] = $envio['enlace_local'];
+        }
+        return $resp;
     }
 }
 
@@ -220,6 +303,7 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
         'crear' => $controller->crear($payload),
         'actualizar' => $controller->actualizar($payload),
         'eliminar' => $controller->eliminar((int) ($payload['id'] ?? 0)),
+        'solicitar_eliminacion' => $controller->solicitarEliminacion($payload),
         default => ['ok' => false, 'mensaje' => 'Acción no reconocida en UsuarioController.'],
     };
 

@@ -5,4 +5,5 @@ intrucciones.txt
 .env.*
 !.env.example
 Includes/pending_registrations.json
+Includes/pending_deletions.json
 Includes/mail_debug.log

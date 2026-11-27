@@ -1,15 +1,15 @@
 <?php
 /**
  * Archivo: login.php
- * Tipo: View Pública (Inicio de Sesión y Registro Multi-Tenant — Layout Dividido 30% / 70%)
+ * Tipo: View Pública (Inicio de Sesión y Registro Multi-Tenant — Layout 30% / 70%)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Pantalla de acceso y registro de Sonia dividida en dos paneles:
- * - Izquierda (30%): Formulario minimalista de inicio de sesión y creación de cuenta
+ * Pantalla de acceso y registro de Sonia dividida en dos columnas:
+ * - Izquierda (30%): Formulario enfocado de inicio de sesión y creación de cuenta
  *   con token CSRF, marca de tiempo `login_form_ts` y campos señuelo Honeypot.
- * - Derecha (70%): Imagen de fondo corporativa con una breve descripción del sistema.
+ * - Derecha (70%): Imagen de fondo corporativa con descripción clara del sistema.
  */
 
 require_once __DIR__ . '/Includes/config.php';
@@ -31,6 +31,7 @@ $csrfToken = obtenerTokenCsrf();
 $_SESSION['login_form_ts'] = microtime(true);
 
 $verificado = isset($_GET['verificado']) && $_GET['verificado'] === '1';
+$eliminada = isset($_GET['eliminada']) && $_GET['eliminada'] === '1';
 $correoPrefill = trim((string) ($_GET['correo'] ?? ''));
 $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
 ?>
@@ -42,14 +43,15 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
     <meta name="color-scheme" content="light dark" />
     <meta name="supported-color-schemes" content="light dark" />
     <meta name="author" content="Software Escobedo" />
-    <title>Sonia | Iniciar Sesión</title>
+    <title>Sonia | Iniciar sesión</title>
 
     <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/modulos/layout/theme-init.js"></script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.3.0/index.css"
-      crossorigin="anonymous"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     />
     <link
       rel="stylesheet"
@@ -60,9 +62,12 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       rel="stylesheet"
       href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/dist/css/adminlte.min.css"
     />
+    <link
+      rel="stylesheet"
+      href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/css/sonia-theme.css"
+    />
 
     <style>
-      /* Contenedor Honeypot fuera del viewport visual pero presente en el DOM para atrapar bots */
       .sonia-hp-trap {
         position: absolute !important;
         left: -10000px !important;
@@ -79,50 +84,76 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
         margin: 0;
         padding: 0;
         min-height: 100vh;
-        background-color: var(--bs-body-bg);
+        background-color: var(--sonia-surface);
       }
 
-      /* Layout dividido: 30% formulario izquierda / 70% fondo + descripción derecha */
       .sonia-split-layout {
         display: flex;
         min-height: 100vh;
         width: 100%;
       }
 
+      /* Panel Izquierdo: 30% */
       .sonia-auth-panel {
         flex: 0 0 30%;
         width: 30%;
-        min-width: 340px;
-        background-color: var(--bs-body-bg);
-        border-right: 1px solid var(--bs-border-color);
+        min-width: 350px;
+        background-color: var(--sonia-surface);
+        border-right: 1px solid var(--sonia-line);
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        padding: 2.5rem 2.25rem;
-        position: relative;
-        z-index: 2;
+        justify-content: space-between;
+        padding: 2.25rem 2.25rem 1.75rem;
+      }
+
+      .sonia-auth-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+
+      .sonia-auth-brand img {
+        height: 32px;
+        width: auto;
+        border-radius: 7px;
+      }
+
+      .sonia-auth-brand span {
+        font-size: 1.15rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--sonia-ink);
       }
 
       .sonia-auth-inner {
         width: 100%;
         max-width: 340px;
-        margin: 0 auto;
+        margin: 2rem auto;
       }
 
-      .sonia-login-logo {
-        height: 44px;
-        width: auto;
+      .sonia-auth-heading {
+        font-size: 1.55rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--sonia-ink);
+        margin: 0 0 0.35rem;
+      }
+
+      .sonia-auth-sub {
+        font-size: 0.9rem;
+        color: var(--sonia-ink-muted);
+        margin: 0 0 1.65rem;
       }
 
       .sonia-auth-panel .form-label {
-        font-size: 0.875rem;
+        font-size: 0.84rem;
         font-weight: 600;
         margin-bottom: 0.35rem;
       }
 
       .sonia-auth-panel .form-control {
-        padding: 0.625rem 0.85rem;
-        border-radius: 8px;
+        padding: 0.65rem 0.85rem;
+        font-size: 0.92rem;
       }
 
       .sonia-pass-wrap {
@@ -140,113 +171,89 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
         transform: translateY(-50%);
         border: 0;
         background: transparent;
-        color: var(--bs-secondary-color);
+        color: var(--sonia-ink-muted);
         padding: 0.25rem 0.45rem;
         line-height: 1;
         border-radius: 6px;
       }
 
       .sonia-pass-toggle:hover {
-        color: var(--bs-body-color);
+        color: var(--sonia-ink);
       }
 
       .sonia-login-btn {
-        padding: 0.65rem 1rem;
-        border-radius: 8px;
-        font-weight: 600;
+        padding: 0.68rem 1rem;
+        font-size: 0.93rem;
       }
 
-      /* Panel derecho 70% con imagen de fondo y descripción del sistema */
+      .sonia-auth-foot {
+        font-size: 0.8rem;
+        color: var(--sonia-ink-muted);
+      }
+
+      /* Panel Derecho: 70% con imagen de fondo y descripción editorial */
       .sonia-hero-panel {
         flex: 1 1 70%;
         width: 70%;
         position: relative;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 3.5rem 4.5rem;
+        align-items: flex-end;
+        padding: 4rem 4.75rem;
         color: #ffffff;
-        background-color: #0f172a;
+        background-color: #12211e;
         background-image:
-          linear-gradient(135deg, rgba(15, 23, 42, 0.84) 0%, rgba(30, 58, 138, 0.72) 55%, rgba(15, 23, 42, 0.88) 100%),
+          linear-gradient(155deg, rgba(18, 33, 30, 0.62) 0%, rgba(15, 76, 70, 0.64) 48%, rgba(10, 20, 18, 0.92) 100%),
           url('<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/login-hero-bg.jpg');
         background-size: cover;
         background-position: center;
-        overflow: hidden;
       }
 
       .sonia-hero-content {
-        position: relative;
-        z-index: 2;
-        max-width: 640px;
-      }
-
-      .sonia-hero-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        backdrop-filter: blur(8px);
-        color: #e0ecff;
-        font-size: 0.78rem;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        padding: 0.4rem 0.9rem;
-        border-radius: 999px;
-        margin-bottom: 1.5rem;
+        max-width: 660px;
       }
 
       .sonia-hero-title {
-        font-size: clamp(2rem, 3vw, 2.85rem);
-        font-weight: 700;
-        line-height: 1.18;
-        letter-spacing: -0.02em;
-        margin-bottom: 1.1rem;
+        font-size: clamp(2.1rem, 3.2vw, 3.1rem);
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        margin: 0 0 1.25rem;
         color: #ffffff;
       }
 
       .sonia-hero-desc {
-        font-size: 1.08rem;
+        font-size: 1.06rem;
         line-height: 1.65;
-        color: rgba(226, 232, 240, 0.92);
-        margin-bottom: 2.25rem;
+        color: rgba(237, 243, 241, 0.88);
+        margin: 0 0 2.5rem;
+        max-width: 56ch;
       }
 
-      .sonia-hero-features {
+      .sonia-hero-pillars {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem;
+        gap: 1.75rem;
+        padding-top: 1.75rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
       }
 
-      .sonia-hero-feature {
-        background: rgba(15, 23, 42, 0.42);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(10px);
-        border-radius: 12px;
-        padding: 1rem 1.05rem;
+      .sonia-pillar {
+        border-left: 2px solid #2dd4bf;
+        padding-left: 0.95rem;
       }
 
-      .sonia-hero-feature i {
-        font-size: 1.25rem;
-        color: #60a5fa;
-        margin-bottom: 0.5rem;
-        display: inline-block;
-      }
-
-      .sonia-hero-feature h3 {
+      .sonia-pillar h3 {
         font-size: 0.92rem;
         font-weight: 700;
-        margin: 0 0 0.25rem;
         color: #ffffff;
+        margin: 0 0 0.3rem;
       }
 
-      .sonia-hero-feature p {
-        font-size: 0.8rem;
-        line-height: 1.45;
+      .sonia-pillar p {
+        font-size: 0.83rem;
+        line-height: 1.5;
+        color: rgba(226, 236, 233, 0.8);
         margin: 0;
-        color: rgba(203, 213, 225, 0.88);
       }
 
       @media (max-width: 991.98px) {
@@ -258,15 +265,16 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
           width: 100%;
           min-width: 0;
           border-right: 0;
-          padding: 2.25rem 1.5rem;
+          padding: 2rem 1.5rem;
         }
         .sonia-hero-panel {
           flex: none;
           width: 100%;
-          padding: 2.5rem 1.5rem;
+          padding: 2.75rem 1.5rem;
         }
-        .sonia-hero-features {
+        .sonia-hero-pillars {
           grid-template-columns: 1fr;
+          gap: 1.15rem;
         }
       }
     </style>
@@ -276,29 +284,36 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
     data-base-url="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>"
   >
     <div class="sonia-split-layout">
-      <!-- Panel Izquierdo (30%): Formulario de Acceso y Registro -->
+      <!-- Panel Izquierdo (30%): Acceso y creación de cuenta -->
       <aside class="sonia-auth-panel">
+        <div class="sonia-auth-brand">
+          <img
+            src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
+            alt="Sonia"
+          />
+          <span>Sonia</span>
+        </div>
+
         <div class="sonia-auth-inner">
-          <div class="mb-4">
-            <img
-              src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
-              alt="Sonia"
-              class="sonia-login-logo mb-2"
-            />
-            <h1 class="h4 fw-bold mb-1">Sonia</h1>
-            <p class="text-secondary small mb-0" id="subtituloAuth">
-              <?= $abrirRegistro ? 'Crea tu cuenta y espacio privado' : 'Ingresa con tu correo y contraseña' ?>
-            </p>
-          </div>
+          <h1 class="sonia-auth-heading" id="tituloAuth">
+            <?= $abrirRegistro ? 'Crear cuenta nueva' : 'Iniciar sesión' ?>
+          </h1>
+          <p class="sonia-auth-sub" id="subtituloAuth">
+            <?= $abrirRegistro ? 'Registra tu correo para abrir tu espacio privado.' : 'Accede con tu correo electrónico y contraseña.' ?>
+          </p>
 
           <!-- Panel 1: Iniciar Sesión -->
           <div id="panelLogin" class="<?= $abrirRegistro ? 'd-none' : '' ?>">
             <div
               id="alertaLogin"
-              class="alert <?= $verificado ? 'alert-success' : 'alert-danger d-none' ?> py-2 px-3 small"
+              class="alert <?= ($verificado || $eliminada) ? 'alert-success' : 'alert-danger d-none' ?> py-2 px-3 small"
               role="alert"
             >
-              <?= $verificado ? 'Cuenta validada correctamente. Ahora puedes iniciar sesión con tu correo y contraseña.' : '' ?>
+              <?php if ($verificado): ?>
+                Cuenta validada correctamente. Inicia sesión con tu correo y contraseña.
+              <?php elseif ($eliminada): ?>
+                Tu cuenta y tu base de datos fueron eliminadas permanentemente.
+              <?php endif; ?>
             </div>
 
             <form id="formLoginSonia" method="post" autocomplete="off" novalidate>
@@ -309,7 +324,6 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
                 value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
               />
 
-              <!-- Campos Trampa Honeypot -->
               <div class="sonia-hp-trap" aria-hidden="true">
                 <label for="hpWebsiteUrl">Sitio web corporativo</label>
                 <input type="text" id="hpWebsiteUrl" name="website_url" value="" tabindex="-1" autocomplete="off" />
@@ -341,7 +355,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
                     name="password"
                     type="password"
                     class="form-control"
-                    placeholder="••••••••"
+                    placeholder="Tu contraseña"
                     autocomplete="current-password"
                     required
                   />
@@ -359,16 +373,15 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
 
               <div class="d-grid mb-3">
                 <button type="submit" class="btn btn-primary sonia-login-btn" id="btnIngresarLogin">
-                  <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión
+                  Iniciar sesión
                 </button>
               </div>
             </form>
 
-            <hr class="my-3" />
-            <div class="text-center">
-              <p class="text-secondary small mb-2">¿Aún no tienes una cuenta?</p>
-              <button type="button" class="btn btn-outline-primary btn-sm w-100 fw-semibold" id="btnMostrarRegistro">
-                <i class="bi bi-person-plus me-1"></i>Crear cuenta
+            <div class="pt-3 mt-3 border-top">
+              <p class="text-secondary small mb-2">¿Aún no tienes espacio en Sonia?</p>
+              <button type="button" class="btn btn-outline-primary btn-sm w-100" id="btnMostrarRegistro">
+                Crear cuenta
               </button>
             </div>
           </div>
@@ -385,7 +398,6 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
                 value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
               />
 
-              <!-- Campos Trampa Honeypot -->
               <div class="sonia-hp-trap" aria-hidden="true">
                 <label for="hpRegWebsite">Sitio web</label>
                 <input type="text" id="hpRegWebsite" name="website_url" value="" tabindex="-1" autocomplete="off" />
@@ -430,7 +442,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
                     <i class="bi bi-eye" id="iconoToggleRegPassword"></i>
                   </button>
                 </div>
-                <div class="form-text">Debe contener al menos 8 caracteres.</div>
+                <div class="form-text">Usa al menos 8 caracteres.</div>
               </div>
 
               <div class="mb-4">
@@ -448,62 +460,52 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
               </div>
 
               <div class="d-grid mb-3">
-                <button type="submit" class="btn btn-success sonia-login-btn" id="btnCrearCuenta">
-                  <i class="bi bi-envelope-check me-1"></i>Crear cuenta
+                <button type="submit" class="btn btn-primary sonia-login-btn" id="btnCrearCuenta">
+                  Crear cuenta
                 </button>
               </div>
             </form>
 
-            <p class="text-secondary small text-center mb-3">
-              <i class="bi bi-clock-history me-1"></i>Te enviaremos un enlace de validación válido por 5 minutos.
+            <p class="text-secondary small mb-3">
+              Te enviaremos un enlace de validación válido durante 5 minutos.
             </p>
 
-            <hr class="my-3" />
-            <div class="text-center">
-              <button type="button" class="btn btn-outline-secondary btn-sm w-100 fw-semibold" id="btnVolverLogin">
-                <i class="bi bi-arrow-left me-1"></i>Ya tengo cuenta · Iniciar Sesión
+            <div class="pt-3 border-top">
+              <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="btnVolverLogin">
+                Volver a iniciar sesión
               </button>
             </div>
           </div>
+        </div>
 
-          <p class="text-center text-secondary small mt-4 mb-0">
-            Sonia &middot; Software Escobedo
-          </p>
+        <div class="sonia-auth-foot">
+          Software Escobedo
         </div>
       </aside>
 
-      <!-- Panel Derecho (70%): Imagen de Fondo y Descripción del Sistema -->
-      <section class="sonia-hero-panel" aria-label="Información sobre Sonia">
+      <!-- Panel Derecho (70%): Imagen de fondo y descripción del sistema -->
+      <section class="sonia-hero-panel" aria-label="Descripción de Sonia">
         <div class="sonia-hero-content">
-          <div class="sonia-hero-badge">
-            <i class="bi bi-stars"></i>
-            <span>Software Escobedo &middot; Plataforma de Cotización</span>
-          </div>
-
           <h2 class="sonia-hero-title">
-            Gestiona presupuestos, clientes y pagos en un solo lugar.
+            Presupuestos claros, clientes ordenados y cobros sin sorpresas.
           </h2>
 
           <p class="sonia-hero-desc">
-            <strong>Sonia</strong> te permite crear cotizaciones profesionales en PDF con la identidad de tu empresa,
-            dar seguimiento a cada cliente y llevar el control exacto de abonos y saldos pendientes desde tu propio espacio privado.
+            Sonia reúne en un solo espacio privado la emisión de cotizaciones en PDF con el logotipo de tu empresa, el historial de cada cliente y el registro exacto de pagos y saldos pendientes.
           </p>
 
-          <div class="sonia-hero-features">
-            <div class="sonia-hero-feature">
-              <i class="bi bi-file-earmark-pdf-fill"></i>
-              <h3>Presupuestos PDF</h3>
-              <p>Genera y descarga cotizaciones con tu logotipo y folios automáticos.</p>
+          <div class="sonia-hero-pillars">
+            <div class="sonia-pillar">
+              <h3>Cotizaciones en PDF</h3>
+              <p>Folios consecutivos, impuestos calculados y descarga inmediata lista para enviar.</p>
             </div>
-            <div class="sonia-hero-feature">
-              <i class="bi bi-cash-coin"></i>
-              <h3>Control de Abonos</h3>
-              <p>Registra pagos semanales, quincenales o mensuales con recibo PDF.</p>
+            <div class="sonia-pillar">
+              <h3>Seguimiento de pagos</h3>
+              <p>Abonos semanales, quincenales o mensuales con saldo restante y recibo PDF.</p>
             </div>
-            <div class="sonia-hero-feature">
-              <i class="bi bi-shield-lock-fill"></i>
-              <h3>Espacio Privado</h3>
-              <p>Base de datos exclusiva por cuenta protegida con acceso cifrado.</p>
+            <div class="sonia-pillar">
+              <h3>Entorno exclusivo</h3>
+              <p>Cada cuenta cuenta con su propia base de datos aislada y acceso protegido.</p>
             </div>
           </div>
         </div>

@@ -1,13 +1,8 @@
 /**
  * Archivo: assets/js/modulos/usuarios/usuarios.js
- * Módulo: Usuarios (Cuenta Única)
+ * Módulo: Usuarios (Cuenta Única y Eliminación Segura de Cuenta)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
- *
- * Descripción:
- * Lógica frontend para el módulo de Cuenta de Usuario única.
- * Muestra el único usuario vinculado al correo electrónico de acceso y permite
- * exclusivamente cambiar su contraseña (mínimo 8 caracteres).
  */
 (() => {
   'use strict';
@@ -19,8 +14,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     const modalCrearEl = document.getElementById('modalCrearUsuario');
     const modalEditarEl = document.getElementById('modalEditarUsuario');
+    const modalEliminarEl = document.getElementById('modalEliminarCuenta');
     const modalCrear = modalCrearEl ? new bootstrap.Modal(modalCrearEl) : null;
     const modalEditar = modalEditarEl ? new bootstrap.Modal(modalEditarEl) : null;
+    const modalEliminar = modalEliminarEl ? new bootstrap.Modal(modalEliminarEl) : null;
 
     inicializarTabla();
     cargarUsuarios();
@@ -113,6 +110,91 @@
       }
     });
 
+    // Solicitar eliminación permanente de cuenta (pide contraseña actual y envía correo con enlace de 5 min)
+    modalEliminarEl?.addEventListener('show.bs.modal', () => {
+      const alerta = document.getElementById('alertaEliminarCuenta');
+      if (alerta) {
+        alerta.classList.add('d-none');
+        alerta.textContent = '';
+      }
+      const passInput = document.getElementById('elimCuentaPassword');
+      if (passInput) passInput.value = '';
+    });
+
+    document.getElementById('formEliminarCuenta')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const alerta = document.getElementById('alertaEliminarCuenta');
+      const btn = document.getElementById('btnConfirmarSolicitudEliminar');
+      const pass = (document.getElementById('elimCuentaPassword')?.value || '').trim();
+
+      if (alerta) {
+        alerta.classList.add('d-none');
+        alerta.textContent = '';
+      }
+
+      if (!pass) {
+        if (alerta) {
+          alerta.className = 'alert alert-danger py-2 px-3 small';
+          alerta.textContent = 'Ingresa tu contraseña actual para continuar.';
+          alerta.classList.remove('d-none');
+        }
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Verificando...';
+      }
+
+      const fd = new FormData(form);
+      fd.append('accion', 'solicitar_eliminacion');
+
+      try {
+        const resp = await fetch(ENDPOINT, { method: 'POST', body: fd });
+        const json = await resp.json();
+
+        if (!json.ok) {
+          if (alerta) {
+            alerta.className = 'alert alert-danger py-2 px-3 small';
+            alerta.textContent = json.mensaje || 'No se pudo procesar la solicitud.';
+            alerta.classList.remove('d-none');
+          }
+          return;
+        }
+
+        form.reset();
+        if (alerta) {
+          alerta.className = 'alert alert-success py-2 px-3 small';
+          alerta.textContent = json.mensaje || 'Correo de confirmación enviado. El enlace expira en 5 minutos.';
+          if (json.enlace_local) {
+            const br = document.createElement('br');
+            const link = document.createElement('a');
+            link.href = json.enlace_local;
+            link.className = 'fw-semibold d-inline-block mt-2 text-decoration-underline text-danger';
+            link.textContent = 'Abrir enlace de eliminación (modo local)';
+            alerta.appendChild(br);
+            alerta.appendChild(link);
+          }
+          alerta.classList.remove('d-none');
+        } else {
+          modalEliminar?.hide();
+          SoniaApp.toast('success', json.mensaje);
+        }
+      } catch {
+        if (alerta) {
+          alerta.className = 'alert alert-danger py-2 px-3 small';
+          alerta.textContent = 'Error de conexión con el servidor.';
+          alerta.classList.remove('d-none');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Enviar correo de confirmación';
+        }
+      }
+    });
+
     // Botón Cambiar Contraseña en la tabla
     document.querySelector('#tablaUsuarios tbody')?.addEventListener('click', async (e) => {
       const btnEditar = e.target.closest('.btn-editar-usuario');
@@ -165,8 +247,8 @@
           searchable: false,
           className: 'text-center',
           render: (row) => `
-            <button type="button" class="btn btn-outline-warning btn-sm btn-editar-usuario" data-id="${row.id}" title="Cambiar contraseña">
-              <i class="bi bi-key-fill me-1"></i>Cambiar Contraseña
+            <button type="button" class="btn btn-outline-primary btn-sm btn-editar-usuario" data-id="${row.id}" title="Cambiar contraseña">
+              <i class="bi bi-key me-1"></i>Cambiar contraseña
             </button>`,
         },
       ],

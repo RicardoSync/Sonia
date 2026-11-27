@@ -4,14 +4,9 @@
  * Tipo: View (Vista Principal del Módulo de Productos y Servicios)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
- *
- * Descripción:
- * Interfaz CRUD para gestionar el catálogo de Productos y Servicios en Sonia.
- * Incluye filtros por rango de fechas de registro y tipo de concepto, tabla DataTables
- * y modales separados para alta (`modal_crear.php`) y edición (`modal_editar.php`).
  */
 
-$paginaTitulo = 'Productos y Servicios';
+$paginaTitulo = 'Productos y servicios';
 $moduloActivo = 'productos';
 $scriptModulo = 'assets/js/modulos/productos/productos.js';
 
@@ -21,89 +16,70 @@ require_once __DIR__ . '/../Layouts/sidebar.php';
 ?>
 
 <main class="app-main">
-  <div class="app-content-header">
-    <div class="container-fluid">
-      <div class="row align-items-center">
-        <div class="col-sm-6">
-          <h3 class="mb-0 fw-semibold">
-            <i class="bi bi-box-seam-fill me-2 text-primary"></i>Productos y Servicios
-          </h3>
+  <div class="app-content-header sonia-page-header">
+    <div class="container-fluid px-3 px-md-4">
+      <div class="row align-items-end g-2">
+        <div class="col-md-7">
+          <h1 class="sonia-page-title">Productos y servicios</h1>
+          <p class="sonia-page-subtitle">Catálogo de conceptos y precios base disponibles para cotizar.</p>
         </div>
-        <div class="col-sm-6">
-          <ol class="breadcrumb float-sm-end mb-0">
-            <li class="breadcrumb-item"><a href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/index.php">Sonia</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Productos y Servicios</li>
-          </ol>
+        <div class="col-md-5 text-md-end">
+          <button type="button" class="btn btn-primary btn-sm px-3" id="btnAbrirCrearProducto">
+            <i class="bi bi-plus-lg me-1"></i>Nuevo producto o servicio
+          </button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="app-content">
-    <div class="container-fluid">
+    <div class="container-fluid px-3 px-md-4">
 
-      <!-- Filtro por Fechas y Clasificación -->
-      <div class="card card-outline card-primary mb-3 shadow-sm">
-        <div class="card-body py-3">
-          <form id="formFiltroProductos" class="row g-2 align-items-end">
-            <div class="col-12 col-sm-6 col-md-2">
-              <label for="prodFechaInicio" class="form-label small fw-semibold mb-1">
-                <i class="bi bi-calendar-event me-1"></i>Fecha Inicio
-              </label>
-              <input type="date" id="prodFechaInicio" name="fecha_inicio" class="form-control form-control-sm" />
-            </div>
-            <div class="col-12 col-sm-6 col-md-2">
-              <label for="prodFechaFin" class="form-label small fw-semibold mb-1">
-                <i class="bi bi-calendar-check me-1"></i>Fecha Fin
-              </label>
-              <input type="date" id="prodFechaFin" name="fecha_fin" class="form-control form-control-sm" />
-            </div>
-            <div class="col-12 col-sm-6 col-md-2">
-              <label for="prodFiltroTipo" class="form-label small fw-semibold mb-1">
-                <i class="bi bi-tags me-1"></i>Tipo
-              </label>
-              <select id="prodFiltroTipo" name="tipo" class="form-select form-select-sm">
-                <option value="">Todos</option>
-                <option value="servicio">Servicios</option>
-                <option value="producto">Productos</option>
-              </select>
-            </div>
-            <div class="col-12 col-md-6 d-flex flex-wrap gap-2">
-              <button type="submit" class="btn btn-primary btn-sm">
-                <i class="bi bi-funnel-fill me-1"></i>Filtrar
-              </button>
-              <button type="button" id="btnLimpiarFiltroProductos" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Limpiar
-              </button>
-              <button
-                type="button"
-                class="btn btn-success btn-sm ms-md-auto"
-                id="btnAbrirCrearProducto"
-              >
-                <i class="bi bi-plus-circle-fill me-1"></i>Nuevo Producto / Servicio
-              </button>
-            </div>
-          </form>
-        </div>
+      <div class="sonia-toolbar">
+        <form id="formFiltroProductos" class="row g-2 align-items-end">
+          <div class="col-12 col-sm-6 col-md-2">
+            <label for="prodFechaInicio" class="form-label small fw-semibold mb-1">Fecha inicio</label>
+            <input type="date" id="prodFechaInicio" name="fecha_inicio" class="form-control form-control-sm" />
+          </div>
+          <div class="col-12 col-sm-6 col-md-2">
+            <label for="prodFechaFin" class="form-label small fw-semibold mb-1">Fecha fin</label>
+            <input type="date" id="prodFechaFin" name="fecha_fin" class="form-control form-control-sm" />
+          </div>
+          <div class="col-12 col-sm-6 col-md-3">
+            <label for="prodFiltroTipo" class="form-label small fw-semibold mb-1">Tipo</label>
+            <select id="prodFiltroTipo" name="tipo" class="form-select form-select-sm">
+              <option value="">Todos</option>
+              <option value="servicio">Servicios</option>
+              <option value="producto">Productos</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-5 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              <i class="bi bi-funnel me-1"></i>Filtrar
+            </button>
+            <button type="button" id="btnLimpiarFiltroProductos" class="btn btn-outline-secondary btn-sm">
+              Limpiar
+            </button>
+          </div>
+        </form>
       </div>
 
-      <!-- Tabla Catálogo -->
-      <div class="card shadow-sm">
+      <div class="card">
         <div class="card-header">
-          <h3 class="card-title fw-semibold mb-0">Catálogo de Conceptos</h3>
+          <h2 class="card-title mb-0">Catálogo de conceptos</h2>
         </div>
         <div class="card-body">
           <div class="table-responsive">
             <table id="tablaProductos" class="table table-bordered table-hover w-100">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th style="width: 110px;">Código</th>
                   <th>Nombre / Descripción</th>
                   <th style="width: 105px;">Tipo</th>
                   <th style="width: 95px;">Unidad</th>
-                  <th class="text-end" style="width: 130px;">Precio Base</th>
+                  <th class="text-end" style="width: 130px;">Precio base</th>
                   <th class="text-center" style="width: 100px;">Estado</th>
-                  <th style="width: 115px;">Fecha Alta</th>
+                  <th style="width: 115px;">Fecha alta</th>
                   <th class="text-center" style="width: 120px;">Acciones</th>
                 </tr>
               </thead>
@@ -122,4 +98,3 @@ require_once __DIR__ . '/modal_crear.php';
 require_once __DIR__ . '/modal_editar.php';
 require_once __DIR__ . '/../Layouts/footer.php';
 ?>
-

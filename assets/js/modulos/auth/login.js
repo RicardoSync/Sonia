@@ -19,6 +19,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const panelLogin = document.getElementById('panelLogin');
     const panelRegistro = document.getElementById('panelRegistro');
+    const tituloAuth = document.getElementById('tituloAuth');
     const subtituloAuth = document.getElementById('subtituloAuth');
 
     const formLogin = document.getElementById('formLoginSonia');
@@ -44,7 +45,8 @@
     btnMostrarRegistro?.addEventListener('click', () => {
       panelLogin?.classList.add('d-none');
       panelRegistro?.classList.remove('d-none');
-      if (subtituloAuth) subtituloAuth.textContent = 'Crea tu cuenta y espacio privado';
+      if (tituloAuth) tituloAuth.textContent = 'Crear cuenta nueva';
+      if (subtituloAuth) subtituloAuth.textContent = 'Registra tu correo para abrir tu espacio privado.';
       ocultarAlerta(alertaRegistro);
       inputRegCorreo?.focus();
     });
@@ -52,7 +54,8 @@
     btnVolverLogin?.addEventListener('click', () => {
       panelRegistro?.classList.add('d-none');
       panelLogin?.classList.remove('d-none');
-      if (subtituloAuth) subtituloAuth.textContent = 'Ingresa con tu correo y contraseña';
+      if (tituloAuth) tituloAuth.textContent = 'Iniciar sesión';
+      if (subtituloAuth) subtituloAuth.textContent = 'Accede con tu correo electrónico y contraseña.';
       document.getElementById('loginUsuario')?.focus();
     });
 

@@ -4,20 +4,14 @@
  * Tipo: Layout Partial (Pie de página y carga de scripts JS)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
- *
- * Descripción:
- * Renderiza el pie de página institucional con la autoría de Software Escobedo,
- * carga las librerías base (jQuery, Bootstrap 5, AdminLTE 4 desde `/dist`,
- * DataTables, SweetAlert2) y el script modular correspondiente a la vista activa.
  */
 ?>
       <!--begin::Footer-->
-      <footer class="app-footer">
-        <div class="float-end d-none d-sm-inline text-secondary">
+      <footer class="app-footer sonia-footer">
+        <div class="float-end d-none d-sm-inline">
           Desarrollado por <strong>Software Escobedo</strong>
         </div>
-        <strong>Copyright &copy; <?= date('Y') ?> Sonia.</strong>
-        Todos los derechos reservados.
+        <strong>&copy; <?= date('Y') ?> Sonia.</strong> Todos los derechos reservados.
       </footer>
       <!--end::Footer-->
     </div>
@@ -72,4 +66,3 @@
     <?php endif; ?>
   </body>
 </html>
-

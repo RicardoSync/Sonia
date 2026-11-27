@@ -4,12 +4,6 @@
  * Tipo: View (Vista Principal del Módulo de Presupuestos)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
- *
- * Descripción:
- * Vista maestra del sistema de presupuestos construida con AdminLTE 4 (`/dist`).
- * Incluye tarjetas resumen en vivo, filtros por rango de fechas y estado,
- * listado interactivo DataTables, generación directa de PDFs y modales CRUD
- * (`modal_crear.php`, `modal_editar.php`, `modal_ver.php`).
  */
 
 $paginaTitulo = 'Presupuestos';
@@ -22,122 +16,105 @@ require_once __DIR__ . '/../Layouts/sidebar.php';
 ?>
 
 <main class="app-main">
-  <div class="app-content-header">
-    <div class="container-fluid">
-      <div class="row align-items-center">
-        <div class="col-sm-6">
-          <h3 class="mb-0 fw-semibold">
-            <i class="bi bi-file-earmark-richtext me-2 text-primary"></i>Gestión de Presupuestos
-          </h3>
+  <div class="app-content-header sonia-page-header">
+    <div class="container-fluid px-3 px-md-4">
+      <div class="row align-items-end g-2">
+        <div class="col-md-7">
+          <h1 class="sonia-page-title">Presupuestos</h1>
+          <p class="sonia-page-subtitle">Emite cotizaciones en PDF, cambia su estado y registra abonos.</p>
         </div>
-        <div class="col-sm-6">
-          <ol class="breadcrumb float-sm-end mb-0">
-            <li class="breadcrumb-item"><a href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/index.php">Sonia</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Presupuestos</li>
-          </ol>
+        <div class="col-md-5 text-md-end">
+          <button type="button" class="btn btn-primary btn-sm px-3" id="btnAbrirNuevoPresupuesto">
+            <i class="bi bi-plus-lg me-1"></i>Nuevo presupuesto
+          </button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="app-content">
-    <div class="container-fluid">
+    <div class="container-fluid px-3 px-md-4">
 
-      <!-- Indicadores Rápidos (Info Boxes de AdminLTE 4) -->
-      <div class="row mb-2">
-        <div class="col-12 col-sm-6 col-md-3">
-          <div class="info-box shadow-sm">
-            <span class="info-box-icon text-bg-primary shadow-sm"><i class="bi bi-files"></i></span>
-            <div class="info-box-content">
-              <span class="info-box-text">Cotizaciones Filtradas</span>
-              <span class="info-box-number" id="resumenCantTotal">0</span>
+      <!-- Tira de métricas -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="sonia-metric">
+            <div class="sonia-metric-top">
+              <span class="sonia-metric-label">Cotizaciones filtradas</span>
+              <span class="sonia-metric-icon is-accent"><i class="bi bi-files"></i></span>
             </div>
+            <p class="sonia-metric-value" id="resumenCantTotal">0</p>
           </div>
         </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <div class="info-box shadow-sm">
-            <span class="info-box-icon text-bg-info shadow-sm"><i class="bi bi-currency-dollar"></i></span>
-            <div class="info-box-content">
-              <span class="info-box-text">Importe Total</span>
-              <span class="info-box-number" id="resumenMontoTotal">$0.00</span>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="sonia-metric">
+            <div class="sonia-metric-top">
+              <span class="sonia-metric-label">Importe total</span>
+              <span class="sonia-metric-icon is-ink"><i class="bi bi-currency-dollar"></i></span>
             </div>
+            <p class="sonia-metric-value" id="resumenMontoTotal">$0.00</p>
           </div>
         </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <div class="info-box shadow-sm">
-            <span class="info-box-icon text-bg-warning shadow-sm"><i class="bi bi-clock-history"></i></span>
-            <div class="info-box-content">
-              <span class="info-box-text">Pendientes</span>
-              <span class="info-box-number" id="resumenMontoPendiente">$0.00</span>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="sonia-metric">
+            <div class="sonia-metric-top">
+              <span class="sonia-metric-label">Pendientes</span>
+              <span class="sonia-metric-icon is-warn"><i class="bi bi-clock-history"></i></span>
             </div>
+            <p class="sonia-metric-value" id="resumenMontoPendiente">$0.00</p>
           </div>
         </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <div class="info-box shadow-sm">
-            <span class="info-box-icon text-bg-success shadow-sm"><i class="bi bi-check2-all"></i></span>
-            <div class="info-box-content">
-              <span class="info-box-text">Aprobados + Pagados</span>
-              <span class="info-box-number" id="resumenMontoAprobado">$0.00</span>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="sonia-metric">
+            <div class="sonia-metric-top">
+              <span class="sonia-metric-label">Aprobados y pagados</span>
+              <span class="sonia-metric-icon is-ok"><i class="bi bi-check2-all"></i></span>
             </div>
+            <p class="sonia-metric-value" id="resumenMontoAprobado">$0.00</p>
           </div>
         </div>
       </div>
 
-      <!-- Barra de Filtros por Fecha y Estado -->
-      <div class="card card-outline card-primary mb-3 shadow-sm">
-        <div class="card-body py-3">
-          <form id="formFiltroPresupuestos" class="row g-2 align-items-end">
-            <div class="col-12 col-sm-6 col-md-2">
-              <label for="presFechaInicio" class="form-label small fw-semibold mb-1">
-                <i class="bi bi-calendar-event me-1"></i>Fecha Inicio
-              </label>
-              <input type="date" id="presFechaInicio" name="fecha_inicio" class="form-control form-control-sm" />
-            </div>
-            <div class="col-12 col-sm-6 col-md-2">
-              <label for="presFechaFin" class="form-label small fw-semibold mb-1">
-                <i class="bi bi-calendar-check me-1"></i>Fecha Fin
-              </label>
-              <input type="date" id="presFechaFin" name="fecha_fin" class="form-control form-control-sm" />
-            </div>
-            <div class="col-12 col-sm-6 col-md-2">
-              <label for="presFiltroEstado" class="form-label small fw-semibold mb-1">
-                <i class="bi bi-flag me-1"></i>Estado
-              </label>
-              <select id="presFiltroEstado" name="estado" class="form-select form-select-sm">
-                <option value="">Todos los estados</option>
-                <option value="pendiente">Pendiente</option>
-                <option value="aprobado">Aprobado</option>
-                <option value="pagado">Pagado</option>
-                <option value="rechazado">Rechazado</option>
-              </select>
-            </div>
-            <div class="col-12 col-md-6 d-flex flex-wrap gap-2">
-              <button type="submit" class="btn btn-primary btn-sm">
-                <i class="bi bi-funnel-fill me-1"></i>Filtrar
-              </button>
-              <button type="button" id="btnPresMesActual" class="btn btn-outline-secondary btn-sm">
-                Este Mes
-              </button>
-              <button type="button" id="btnLimpiarFiltroPres" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Todos
-              </button>
-              <button type="button" class="btn btn-success btn-sm ms-md-auto" id="btnAbrirNuevoPresupuesto">
-                <i class="bi bi-plus-circle-fill me-1"></i>Nuevo Presupuesto
-              </button>
-            </div>
-          </form>
-        </div>
+      <!-- Barra de filtros -->
+      <div class="sonia-toolbar">
+        <form id="formFiltroPresupuestos" class="row g-2 align-items-end">
+          <div class="col-12 col-sm-6 col-md-2">
+            <label for="presFechaInicio" class="form-label small fw-semibold mb-1">Fecha inicio</label>
+            <input type="date" id="presFechaInicio" name="fecha_inicio" class="form-control form-control-sm" />
+          </div>
+          <div class="col-12 col-sm-6 col-md-2">
+            <label for="presFechaFin" class="form-label small fw-semibold mb-1">Fecha fin</label>
+            <input type="date" id="presFechaFin" name="fecha_fin" class="form-control form-control-sm" />
+          </div>
+          <div class="col-12 col-sm-6 col-md-3">
+            <label for="presFiltroEstado" class="form-label small fw-semibold mb-1">Estado</label>
+            <select id="presFiltroEstado" name="estado" class="form-select form-select-sm">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="aprobado">Aprobado</option>
+              <option value="pagado">Pagado</option>
+              <option value="rechazado">Rechazado</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-5 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              <i class="bi bi-funnel me-1"></i>Filtrar
+            </button>
+            <button type="button" id="btnPresMesActual" class="btn btn-outline-secondary btn-sm">Este mes</button>
+            <button type="button" id="btnLimpiarFiltroPres" class="btn btn-outline-secondary btn-sm">Todos</button>
+          </div>
+        </form>
       </div>
 
-      <!-- Tabla Principal de Presupuestos -->
-      <div class="card shadow-sm">
+      <!-- Tabla principal -->
+      <div class="card">
         <div class="card-header">
-          <h3 class="card-title fw-semibold mb-0">Listado de Presupuestos</h3>
+          <h2 class="card-title mb-0">Listado de presupuestos</h2>
         </div>
         <div class="card-body">
           <div class="table-responsive">
             <table id="tablaPresupuestos" class="table table-bordered table-hover w-100">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th style="width: 130px;">Folio</th>
                   <th>Cliente</th>
@@ -147,7 +124,7 @@ require_once __DIR__ . '/../Layouts/sidebar.php';
                   <th class="text-end" style="width: 105px;">IVA</th>
                   <th class="text-end" style="width: 125px;">Total</th>
                   <th class="text-center" style="width: 135px;">Estado</th>
-                  <th class="text-center" style="width: 215px;">Acciones / PDF</th>
+                  <th class="text-center" style="width: 215px;">Acciones</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -167,4 +144,3 @@ require_once __DIR__ . '/modal_ver.php';
 require_once __DIR__ . '/../Clientes/modal_pago.php';
 require_once __DIR__ . '/../Layouts/footer.php';
 ?>
-

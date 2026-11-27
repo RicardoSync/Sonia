@@ -24,6 +24,9 @@ class TenantManager
     /** @var string Ruta del archivo de registros pendientes de validación */
     private string $pendingFile;
 
+    /** @var string Ruta del archivo de solicitudes pendientes de eliminación de cuenta */
+    private string $pendingDeleteFile;
+
     /**
      * Constructor de TenantManager.
      */
@@ -31,6 +34,7 @@ class TenantManager
     {
         $this->tenantsFile = __DIR__ . '/tenants.json';
         $this->pendingFile = __DIR__ . '/pending_registrations.json';
+        $this->pendingDeleteFile = __DIR__ . '/pending_deletions.json';
     }
 
     /**
@@ -249,6 +253,173 @@ class TenantManager
             'email' => $correo,
             'db' => $dbName,
             'mensaje' => '¡Tu cuenta ha sido validada y tu espacio de trabajo en Sonia está listo! Ya puedes iniciar sesión.',
+        ];
+    }
+
+    /**
+     * Crea o reemplaza una solicitud pendiente de eliminación permanente de cuenta
+     * con una vigencia máxima de 5 minutos (300 segundos).
+     *
+     * @param string $correo Correo del propietario de la cuenta
+     * @param string $dbName Nombre de la base de datos asignada al tenant
+     * @return array{ok: bool, token?: string, expires_at?: int, mensaje?: string}
+     */
+    public function crearSolicitudEliminacion(string $correo, string $dbName): array
+    {
+        $correoNorm = self::normalizarClave($correo);
+        $dbClean = trim($dbName);
+        if ($correoNorm === '' || $dbClean === '' || !preg_match('/^[a-zA-Z0-9_]+$/', $dbClean)) {
+            return [
+                'ok' => false,
+                'mensaje' => 'No se pudo identificar la base de datos asociada a tu cuenta.',
+            ];
+        }
+
+        $ahora = time();
+        $expiraEn = $ahora + self::EXPIRACION_TOKEN_SEG;
+        $token = bin2hex(random_bytes(32));
+
+        $pendientes = $this->depurarExpirados($this->leerJsonArchivo($this->pendingDeleteFile), $ahora);
+
+        foreach ($pendientes as $tk => $item) {
+            if (($item['email'] ?? '') === $correoNorm) {
+                unset($pendientes[$tk]);
+            }
+        }
+
+        $pendientes[$token] = [
+            'email' => $correoNorm,
+            'db' => $dbClean,
+            'created_at' => $ahora,
+            'expires_at' => $expiraEn,
+        ];
+
+        if (!$this->guardarJsonArchivo($this->pendingDeleteFile, $pendientes)) {
+            return [
+                'ok' => false,
+                'mensaje' => 'No se pudo guardar la solicitud de eliminación. Verifica los permisos de escritura.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'token' => $token,
+            'expires_at' => $expiraEn,
+        ];
+    }
+
+    /**
+     * Confirma el enlace de eliminación (vigencia máxima 5 minutos), elimina la base de datos
+     * del usuario en MySQL y remueve su registro de `Includes/tenants.json`.
+     *
+     * @param string $token Token recibido por URL
+     * @param string $host  Host MySQL
+     * @param string $user  Usuario MySQL con privilegio DROP
+     * @param string $pass  Contraseña MySQL
+     * @return array{ok: bool, email?: string, db?: string, mensaje: string}
+     */
+    public function confirmarYEliminarCuenta(string $token, string $host, string $user, string $pass): array
+    {
+        $tokenNorm = trim($token);
+        if ($tokenNorm === '' || !preg_match('/^[a-f0-9]{64}$/', $tokenNorm)) {
+            return [
+                'ok' => false,
+                'mensaje' => 'El enlace de confirmación para eliminar la cuenta no es válido.',
+            ];
+        }
+
+        $ahora = time();
+        $todos = $this->leerJsonArchivo($this->pendingDeleteFile);
+
+        if (!isset($todos[$tokenNorm])) {
+            return [
+                'ok' => false,
+                'mensaje' => 'Este enlace ya fue utilizado o no existe.',
+            ];
+        }
+
+        $solicitud = $todos[$tokenNorm];
+        $expiraEn = (int) ($solicitud['expires_at'] ?? 0);
+
+        if ($ahora > $expiraEn) {
+            unset($todos[$tokenNorm]);
+            $this->guardarJsonArchivo($this->pendingDeleteFile, $this->depurarExpirados($todos, $ahora));
+            return [
+                'ok' => false,
+                'mensaje' => 'El enlace de eliminación expiró (vigencia máxima de 5 minutos). Solicítalo nuevamente desde tu cuenta.',
+            ];
+        }
+
+        $correo = self::normalizarClave((string) ($solicitud['email'] ?? ''));
+        $dbSolicitada = trim((string) ($solicitud['db'] ?? ''));
+
+        $dbsProtegidas = ['mysql', 'information_schema', 'performance_schema', 'sys'];
+        if (
+            $correo === ''
+            || $dbSolicitada === ''
+            || !preg_match('/^[a-zA-Z0-9_]+$/', $dbSolicitada)
+            || in_array(strtolower($dbSolicitada), $dbsProtegidas, true)
+        ) {
+            unset($todos[$tokenNorm]);
+            $this->guardarJsonArchivo($this->pendingDeleteFile, $todos);
+            return [
+                'ok' => false,
+                'mensaje' => 'La solicitud de eliminación contiene datos inválidos y fue cancelada.',
+            ];
+        }
+
+        $mapa = $this->leerMapaTenants();
+        if (!isset($mapa[$correo]) || $mapa[$correo] !== $dbSolicitada) {
+            unset($todos[$tokenNorm]);
+            $this->guardarJsonArchivo($this->pendingDeleteFile, $todos);
+            return [
+                'ok' => false,
+                'mensaje' => 'La cuenta indicada ya no se encuentra registrada en el sistema.',
+            ];
+        }
+
+        // 1. Remover el mapeo en Includes/tenants.json primero para evitar accesos nuevos
+        $mapaRespaldo = $mapa;
+        unset($mapa[$correo]);
+        if (!$this->guardarMapaTenants($mapa)) {
+            return [
+                'ok' => false,
+                'mensaje' => 'No se pudo actualizar Includes/tenants.json. Verifica permisos de escritura.',
+            ];
+        }
+
+        // 2. Eliminar la base de datos del servidor MySQL
+        $conn = @new mysqli($host, $user, $pass);
+        if ($conn->connect_error) {
+            $this->guardarMapaTenants($mapaRespaldo);
+            error_log('TenantManager eliminar cuenta conexión MySQL fallida: ' . $conn->connect_error);
+            return [
+                'ok' => false,
+                'mensaje' => 'No se pudo conectar al servidor MySQL para eliminar la base de datos.',
+            ];
+        }
+
+        if (!$conn->query("DROP DATABASE IF EXISTS `{$dbSolicitada}`")) {
+            $err = $conn->error;
+            $conn->close();
+            $this->guardarMapaTenants($mapaRespaldo);
+            error_log("TenantManager DROP DATABASE {$dbSolicitada} falló: {$err}");
+            return [
+                'ok' => false,
+                'mensaje' => 'No se pudo eliminar la base de datos de la cuenta en el servidor.',
+            ];
+        }
+        $conn->close();
+
+        // 3. Consumir el token de eliminación
+        unset($todos[$tokenNorm]);
+        $this->guardarJsonArchivo($this->pendingDeleteFile, $this->depurarExpirados($todos, $ahora));
+
+        return [
+            'ok' => true,
+            'email' => $correo,
+            'db' => $dbSolicitada,
+            'mensaje' => 'Tu cuenta, tu base de datos y tus registros fueron eliminados permanentemente.',
         ];
     }
 
@@ -510,11 +681,42 @@ class TenantManager
      */
     private function guardarPendientes(array $pendientes): bool
     {
-        $json = json_encode($pendientes, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        return $this->guardarJsonArchivo($this->pendingFile, $pendientes);
+    }
+
+    /**
+     * Lee cualquier archivo JSON asociativo de forma segura.
+     *
+     * @param string $ruta Ruta absoluta al archivo JSON
+     * @return array<string, array<string, mixed>>
+     */
+    private function leerJsonArchivo(string $ruta): array
+    {
+        if (!file_exists($ruta)) {
+            return [];
+        }
+        $raw = @file_get_contents($ruta);
+        if ($raw === false || trim($raw) === '') {
+            return [];
+        }
+        $data = json_decode($raw, true);
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * Guarda un arreglo como JSON en disco con bloqueo exclusivo.
+     *
+     * @param string               $ruta Ruta absoluta
+     * @param array<string, mixed> $data Datos a persistir
+     * @return bool
+     */
+    private function guardarJsonArchivo(string $ruta, array $data): bool
+    {
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         if ($json === false) {
             return false;
         }
-        return @file_put_contents($this->pendingFile, $json . "\n", LOCK_EX) !== false;
+        return @file_put_contents($ruta, $json . "\n", LOCK_EX) !== false;
     }
 }
 

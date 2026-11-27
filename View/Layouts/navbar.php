@@ -1,20 +1,21 @@
 <?php
 /**
  * Archivo: navbar.php
- * Tipo: Layout Partial (Barra de navegación superior AdminLTE 4)
+ * Tipo: Layout Partial (Barra de navegación superior de Sonia)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Renderiza la barra superior con el botón para contraer el menú lateral,
- * accesos rápidos a módulos clave, selector de modo claro/oscuro y perfil corporativo.
+ * Renderiza una barra superior limpia y plana con botón de menú lateral,
+ * acceso directo para emitir un nuevo presupuesto, selector claro/oscuro
+ * y menú de cuenta autenticada.
  */
 ?>
       <!--begin::Header-->
-      <nav class="app-header navbar navbar-expand bg-body shadow-sm">
-        <div class="container-fluid">
+      <nav class="app-header navbar navbar-expand sonia-navbar">
+        <div class="container-fluid px-3">
           <!--begin::Start Navbar Links-->
-          <ul class="navbar-nav align-items-center">
+          <ul class="navbar-nav align-items-center gap-1">
             <li class="nav-item">
               <a
                 class="nav-link"
@@ -27,42 +28,34 @@
               </a>
             </li>
             <li class="nav-item d-none d-md-block">
-              <a href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/index.php" class="nav-link fw-semibold">
-                <i class="bi bi-speedometer2 me-1 text-primary"></i>Tablero
+              <a href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/index.php" class="nav-link">
+                Tablero
               </a>
             </li>
             <li class="nav-item d-none d-md-block">
               <a href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Presupuestos/index.php" class="nav-link">
-                <i class="bi bi-file-earmark-richtext me-1 text-success"></i>Presupuestos
+                Presupuestos
               </a>
             </li>
           </ul>
           <!--end::Start Navbar Links-->
 
           <!--begin::End Navbar Links-->
-          <ul class="navbar-nav ms-auto align-items-center">
+          <ul class="navbar-nav ms-auto align-items-center gap-2">
             <!-- Acceso directo para crear presupuesto -->
-            <li class="nav-item d-none d-sm-block me-2">
+            <li class="nav-item d-none d-sm-block">
               <a
                 href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Presupuestos/index.php?nuevo=1"
-                class="btn btn-primary btn-sm"
+                class="btn btn-primary btn-sm px-3"
               >
-                <i class="bi bi-plus-lg me-1"></i>Nuevo Presupuesto
+                <i class="bi bi-plus-lg me-1"></i>Nuevo presupuesto
               </a>
             </li>
 
-            <!-- Pantalla completa -->
-            <li class="nav-item">
-              <a class="nav-link" href="#" data-lte-toggle="fullscreen" aria-label="Pantalla completa">
-                <i data-lte-icon="maximize" class="bi bi-arrows-fullscreen"></i>
-                <i data-lte-icon="minimize" class="bi bi-fullscreen-exit d-none"></i>
-              </a>
-            </li>
-
-            <!-- Selector Modo Claro / Oscuro nativo de AdminLTE 4 -->
+            <!-- Selector Modo Claro / Oscuro -->
             <li class="nav-item dropdown">
               <a
-                class="nav-link"
+                class="nav-link px-2"
                 href="#"
                 id="bd-theme"
                 aria-label="Cambiar tema visual"
@@ -99,47 +92,49 @@
               </ul>
             </li>
 
-            <!-- Menú Usuario Autenticado y Cerrar Sesión -->
+            <!-- Menú Usuario Autenticado -->
             <?php
               $nombreSesion = (string) ($_SESSION['nombre_usuario'] ?? 'Usuario');
               $loginSesion = (string) ($_SESSION['usuario_login'] ?? '');
-              $rolSesion = ucfirst((string) ($_SESSION['rol'] ?? 'admin'));
             ?>
             <li class="nav-item dropdown user-menu">
-              <a href="#" class="nav-link dropdown-toggle d-flex align-items-center" data-bs-toggle="dropdown">
+              <a href="#" class="nav-link dropdown-toggle sonia-user-pill" data-bs-toggle="dropdown">
                 <img
                   src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
-                  class="user-image rounded-circle shadow-sm"
+                  class="user-image rounded-circle"
                   alt="Usuario"
                 />
-                <span class="d-none d-lg-inline fw-medium"><?= htmlspecialchars($nombreSesion, ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="d-none d-lg-inline fw-semibold small"><?= htmlspecialchars($nombreSesion, ENT_QUOTES, 'UTF-8') ?></span>
               </a>
-              <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                <li class="user-header text-bg-primary">
-                  <img
-                    src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
-                    class="rounded-circle shadow"
-                    alt="Sonia"
-                  />
-                  <p>
-                    <?= htmlspecialchars($nombreSesion, ENT_QUOTES, 'UTF-8') ?>
-                    <small><?= htmlspecialchars($loginSesion, ENT_QUOTES, 'UTF-8') ?></small>
-                    <small>Sonia &bull; Software Escobedo</small>
-                  </p>
+              <ul class="dropdown-menu dropdown-menu-end p-2" style="min-width: 240px;">
+                <li class="px-2 py-2 border-bottom mb-2">
+                  <div class="fw-bold small"><?= htmlspecialchars($nombreSesion, ENT_QUOTES, 'UTF-8') ?></div>
+                  <div class="text-secondary small text-truncate"><?= htmlspecialchars($loginSesion, ENT_QUOTES, 'UTF-8') ?></div>
                 </li>
-                <li class="user-footer d-flex justify-content-between">
+                <li>
                   <a
                     href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Usuarios/index.php"
-                    class="btn btn-outline-primary btn-sm"
+                    class="dropdown-item rounded py-2 small"
                   >
-                    <i class="bi bi-person-gear me-1"></i>Usuarios
+                    <i class="bi bi-person-gear me-2 text-primary"></i>Mi cuenta y seguridad
                   </a>
+                </li>
+                <li>
+                  <a
+                    href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Empresa/index.php"
+                    class="dropdown-item rounded py-2 small"
+                  >
+                    <i class="bi bi-building-gear me-2 text-primary"></i>Datos de empresa
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider my-2" /></li>
+                <li>
                   <a
                     href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/Controller/AuthController.php?accion=logout"
-                    class="btn btn-danger btn-sm"
+                    class="dropdown-item rounded py-2 small text-danger fw-semibold"
                     id="btnCerrarSesionNavbar"
                   >
-                    <i class="bi bi-box-arrow-right me-1"></i>Salir
+                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión
                   </a>
                 </li>
               </ul>
@@ -149,4 +144,3 @@
         </div>
       </nav>
       <!--end::Header-->
-

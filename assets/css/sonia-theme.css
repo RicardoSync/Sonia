@@ -1,0 +1,565 @@
+/**
+ * Archivo: assets/css/sonia-theme.css
+ * Sistema: Sonia — Software Escobedo
+ * Dirección estética: Precisión contable y editorial financiera.
+ * Paleta: Tinta bosque (#12211E), Papel mineral (#F7F8F7), Superficie (#FFFFFF),
+ *         Acento verde petróleo (#0F766E), Línea arquitectónica (#DCE3E0).
+ * Tipografía: Plus Jakarta Sans + numerales tabulares en cifras y tablas.
+ */
+
+:root,
+[data-bs-theme="light"] {
+  --sonia-ink: #12211e;
+  --sonia-ink-muted: #52635f;
+  --sonia-paper: #f7f8f7;
+  --sonia-surface: #ffffff;
+  --sonia-surface-alt: #f2f5f4;
+  --sonia-accent: #0f766e;
+  --sonia-accent-hover: #115e59;
+  --sonia-accent-soft: rgba(15, 118, 110, 0.1);
+  --sonia-line: #dce3e0;
+  --sonia-ok: #15803d;
+  --sonia-ok-soft: rgba(21, 128, 61, 0.11);
+  --sonia-warn: #b45309;
+  --sonia-warn-soft: rgba(180, 83, 9, 0.11);
+  --sonia-danger: #b91c1c;
+  --sonia-danger-soft: rgba(185, 28, 28, 0.1);
+  --sonia-sidebar-bg: #12211e;
+  --sonia-sidebar-border: #1e332f;
+  --sonia-sidebar-text: #c9d6d2;
+  --sonia-sidebar-active-bg: rgba(45, 212, 191, 0.12);
+  --sonia-sidebar-active-text: #ffffff;
+
+  --bs-font-sans-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-bg: var(--sonia-paper);
+  --bs-body-color: var(--sonia-ink);
+  --bs-primary: #0f766e;
+  --bs-primary-rgb: 15, 118, 110;
+  --bs-border-color: var(--sonia-line);
+  --bs-link-color: #0f766e;
+  --bs-link-hover-color: #115e59;
+}
+
+[data-bs-theme="dark"] {
+  --sonia-ink: #edf3f1;
+  --sonia-ink-muted: #93a7a2;
+  --sonia-paper: #0e1514;
+  --sonia-surface: #15201e;
+  --sonia-surface-alt: #1b2926;
+  --sonia-accent: #2dd4bf;
+  --sonia-accent-hover: #14b8a6;
+  --sonia-accent-soft: rgba(45, 212, 191, 0.14);
+  --sonia-line: #263633;
+  --sonia-ok: #4ade80;
+  --sonia-ok-soft: rgba(74, 222, 128, 0.14);
+  --sonia-warn: #fbbf24;
+  --sonia-warn-soft: rgba(251, 191, 36, 0.14);
+  --sonia-danger: #f87171;
+  --sonia-danger-soft: rgba(248, 113, 113, 0.14);
+  --sonia-sidebar-bg: #0c1312;
+  --sonia-sidebar-border: #1d2b28;
+  --sonia-sidebar-text: #a5bab4;
+  --sonia-sidebar-active-bg: rgba(45, 212, 191, 0.14);
+  --sonia-sidebar-active-text: #ffffff;
+
+  --bs-body-bg: var(--sonia-paper);
+  --bs-body-color: var(--sonia-ink);
+  --bs-primary: #14b8a6;
+  --bs-primary-rgb: 20, 184, 166;
+  --bs-border-color: var(--sonia-line);
+  --bs-link-color: #2dd4bf;
+  --bs-link-hover-color: #5eead4;
+}
+
+body {
+  font-family: var(--bs-font-sans-serif);
+  background-color: var(--sonia-paper);
+  color: var(--sonia-ink);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.005em;
+}
+
+/* Numerales tabulares en cifras, totales, tablas y KPIs */
+.sonia-num,
+.sonia-metric-value,
+.table td.text-end,
+.table th.text-end {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Shell principal: Sidebar + Navbar + Main + Footer
+   ========================================================================== */
+.app-sidebar.sonia-sidebar {
+  background-color: var(--sonia-sidebar-bg) !important;
+  border-right: 1px solid var(--sonia-sidebar-border);
+  box-shadow: none !important;
+}
+
+.sonia-sidebar .sidebar-brand {
+  border-bottom: 1px solid var(--sonia-sidebar-border);
+  height: 60px;
+  padding: 0 1.15rem;
+}
+
+.sonia-sidebar .brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.sonia-sidebar .brand-image {
+  max-height: 28px;
+  border-radius: 7px;
+  box-shadow: none !important;
+}
+
+.sonia-sidebar .brand-text {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.sonia-sidebar .sidebar-search {
+  padding: 0.85rem 0.9rem 0.4rem !important;
+}
+
+.sonia-sidebar .sidebar-search .form-control {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  padding: 0.45rem 0.75rem;
+}
+
+.sonia-sidebar .sidebar-search .form-control::placeholder {
+  color: rgba(201, 214, 210, 0.55);
+}
+
+.sonia-sidebar .sidebar-search .form-control:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: #2dd4bf;
+  box-shadow: none;
+}
+
+.sonia-sidebar .nav-divider-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(201, 214, 210, 0.48);
+  padding: 1rem 1.05rem 0.35rem;
+  list-style: none;
+}
+
+.sonia-sidebar .sidebar-menu .nav-item {
+  margin: 0.12rem 0.55rem;
+}
+
+.sonia-sidebar .sidebar-menu .nav-link {
+  color: var(--sonia-sidebar-text);
+  border-radius: 8px;
+  padding: 0.58rem 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  position: relative;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sonia-sidebar .sidebar-menu .nav-link .nav-icon {
+  font-size: 1rem;
+  width: 1.25rem;
+  text-align: center;
+  opacity: 0.82;
+}
+
+.sonia-sidebar .sidebar-menu .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.sonia-sidebar .sidebar-menu .nav-link.active {
+  background-color: var(--sonia-sidebar-active-bg) !important;
+  color: var(--sonia-sidebar-active-text) !important;
+  font-weight: 600;
+}
+
+.sonia-sidebar .sidebar-menu .nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: #2dd4bf;
+}
+
+.sonia-sidebar .sidebar-menu .nav-link.active .nav-icon {
+  color: #2dd4bf;
+  opacity: 1;
+}
+
+.sonia-sidebar .nav-link-logout {
+  color: #fca5a5 !important;
+}
+
+.sonia-sidebar .nav-link-logout:hover {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  color: #fecaca !important;
+}
+
+/* Navbar superior plana y limpia */
+.app-header.sonia-navbar {
+  background-color: var(--sonia-surface) !important;
+  border-bottom: 1px solid var(--sonia-line);
+  box-shadow: none !important;
+  min-height: 60px;
+}
+
+.sonia-navbar .nav-link {
+  color: var(--sonia-ink-muted);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.sonia-navbar .nav-link:hover {
+  color: var(--sonia-ink);
+}
+
+.sonia-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.65rem 0.3rem 0.35rem !important;
+  border: 1px solid var(--sonia-line);
+  border-radius: 999px;
+  background-color: var(--sonia-surface-alt);
+  color: var(--sonia-ink) !important;
+}
+
+.sonia-user-pill img {
+  width: 28px !important;
+  height: 28px !important;
+  margin: 0 !important;
+  object-fit: cover;
+}
+
+/* Encabezado de cada vista */
+.app-content-header.sonia-page-header {
+  padding: 1.5rem 0 1rem;
+}
+
+.sonia-page-title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--sonia-ink);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.sonia-page-subtitle {
+  font-size: 0.9rem;
+  color: var(--sonia-ink-muted);
+  margin: 0.25rem 0 0;
+}
+
+.sonia-page-header .breadcrumb {
+  font-size: 0.82rem;
+  background: transparent;
+  padding: 0;
+}
+
+.app-footer.sonia-footer {
+  background-color: var(--sonia-surface);
+  border-top: 1px solid var(--sonia-line);
+  font-size: 0.82rem;
+  color: var(--sonia-ink-muted);
+  padding: 0.9rem 1.25rem;
+}
+
+/* ==========================================================================
+   Componentes: Superficies, Métricas, Toolbars, Botones, Tablas y Modales
+   ========================================================================== */
+.sonia-panel,
+.card {
+  background-color: var(--sonia-surface);
+  border: 1px solid var(--sonia-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+.card-header {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--sonia-line) !important;
+  padding: 0.95rem 1.25rem;
+}
+
+.card-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--sonia-ink);
+}
+
+.card-body {
+  padding: 1.25rem;
+}
+
+.card-footer {
+  background-color: var(--sonia-surface-alt) !important;
+  border-top: 1px solid var(--sonia-line) !important;
+  padding: 0.85rem 1.25rem;
+  border-radius: 0 0 12px 12px !important;
+}
+
+/* Tiras de métricas sobrias (reemplazan small-box / info-box ruidosos) */
+.sonia-metric {
+  background-color: var(--sonia-surface);
+  border: 1px solid var(--sonia-line);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.sonia-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.sonia-metric-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sonia-ink-muted);
+}
+
+.sonia-metric-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.sonia-metric-icon.is-accent { background: var(--sonia-accent-soft); color: var(--sonia-accent); }
+.sonia-metric-icon.is-ok { background: var(--sonia-ok-soft); color: var(--sonia-ok); }
+.sonia-metric-icon.is-warn { background: var(--sonia-warn-soft); color: var(--sonia-warn); }
+.sonia-metric-icon.is-ink { background: var(--sonia-surface-alt); color: var(--sonia-ink); }
+
+.sonia-metric-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--sonia-ink);
+  margin: 0;
+}
+
+.sonia-metric-meta {
+  font-size: 0.8rem;
+  color: var(--sonia-ink-muted);
+  margin-top: 0.35rem;
+}
+
+.sonia-metric-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sonia-accent);
+  text-decoration: none;
+  margin-top: 0.75rem;
+}
+
+.sonia-metric-link:hover {
+  color: var(--sonia-accent-hover);
+  text-decoration: underline;
+}
+
+/* Barra de filtros integrada */
+.sonia-toolbar {
+  background-color: var(--sonia-surface);
+  border: 1px solid var(--sonia-line);
+  border-radius: 12px;
+  padding: 0.95rem 1.2rem;
+  margin-bottom: 1rem;
+}
+
+/* Botones con jerarquía clara */
+.btn {
+  border-radius: 8px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.btn-primary {
+  background-color: var(--sonia-accent);
+  border-color: var(--sonia-accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--sonia-accent-hover);
+  border-color: var(--sonia-accent-hover);
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .btn-primary {
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+[data-bs-theme="dark"] .btn-primary:hover {
+  background-color: #14b8a6;
+  border-color: #14b8a6;
+  color: #082f2c;
+}
+
+.btn-outline-primary {
+  color: var(--sonia-accent);
+  border-color: var(--sonia-accent);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--sonia-accent);
+  border-color: var(--sonia-accent);
+  color: #ffffff;
+}
+
+.btn-success {
+  background-color: #15803d;
+  border-color: #15803d;
+}
+
+.btn-success:hover {
+  background-color: #166534;
+  border-color: #166534;
+}
+
+/* Inputs y selects */
+.form-control,
+.form-select {
+  border-radius: 8px;
+  border-color: var(--sonia-line);
+  background-color: var(--sonia-surface);
+  color: var(--sonia-ink);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--sonia-accent);
+  box-shadow: 0 0 0 3px var(--sonia-accent-soft);
+}
+
+.form-label {
+  color: var(--sonia-ink);
+}
+
+/* Tablas estilo libro mayor */
+.table {
+  --bs-table-border-color: var(--sonia-line);
+  --bs-table-bg: transparent;
+  margin-bottom: 0;
+}
+
+.table thead th {
+  background-color: var(--sonia-surface-alt) !important;
+  color: var(--sonia-ink-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-bottom: 1px solid var(--sonia-line) !important;
+  padding: 0.72rem 0.85rem;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 0.72rem 0.85rem;
+  font-size: 0.89rem;
+  vertical-align: middle;
+}
+
+.table-bordered > :not(caption) > * > * {
+  border-left: 0;
+  border-right: 0;
+}
+
+/* Modales refinados */
+.modal-content {
+  border: 1px solid var(--sonia-line);
+  border-radius: 14px;
+  background-color: var(--sonia-surface);
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(18, 33, 30, 0.16);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--sonia-line);
+  padding: 1rem 1.35rem;
+}
+
+.modal-header.text-bg-primary {
+  background-color: var(--sonia-sidebar-bg) !important;
+  color: #ffffff !important;
+}
+
+.modal-body {
+  padding: 1.35rem;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--sonia-line);
+  background-color: var(--sonia-surface-alt);
+  padding: 0.85rem 1.35rem;
+}
+
+/* Zona de peligro en Cuenta de Usuario */
+.sonia-danger-zone {
+  background-color: var(--sonia-surface);
+  border: 1px solid rgba(185, 28, 28, 0.35);
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+}
+
+/* Tabs limpios en Perfil de Cliente */
+.sonia-tabs .nav-link {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--sonia-ink-muted);
+  padding: 0.85rem 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  background: transparent;
+}
+
+.sonia-tabs .nav-link.active {
+  color: var(--sonia-accent);
+  border-bottom-color: var(--sonia-accent);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
