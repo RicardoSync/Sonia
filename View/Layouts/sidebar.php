@@ -110,6 +110,16 @@
 
               <li class="nav-item">
                 <a
+                  href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Adminwisp/index.php"
+                  class="nav-link <?= $moduloActivo === 'adminwisp' ? 'active' : '' ?>"
+                >
+                  <i class="nav-icon bi bi-plug"></i>
+                  <p>API AdminWisp</p>
+                </a>
+              </li>
+
+              <li class="nav-item">
+                <a
                   href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Usuarios/index.php"
                   class="nav-link <?= $moduloActivo === 'usuarios' ? 'active' : '' ?>"
                 >

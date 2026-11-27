@@ -1,56 +1,24 @@
 /**
  * Archivo: assets/js/modulos/dashboard/dashboard.js
- * Módulo: Tablero General (Dashboard)
+ * Módulo: Tablero General (Dashboard con Gráfica de Últimos 3 Meses)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
- *
- * Descripción:
- * Consulta indicadores clave, distribución por estado y presupuestos recientes
- * aplicando filtros dinámicos por rango de fechas.
  */
 (() => {
   'use strict';
 
   const ENDPOINT = SoniaApp.apiUrl('PresupuestoController.php');
+  let grafica3Meses = null;
 
   document.addEventListener('DOMContentLoaded', () => {
     cargarDashboard();
-
-    document.getElementById('formFiltroDashboard')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      cargarDashboard();
-    });
-
-    document.getElementById('btnDashHoy')?.addEventListener('click', () => {
-      const hoy = SoniaApp.hoyISO();
-      document.getElementById('dashFechaInicio').value = hoy;
-      document.getElementById('dashFechaFin').value = hoy;
-      cargarDashboard();
-    });
-
-    document.getElementById('btnDashMes')?.addEventListener('click', () => {
-      const mes = SoniaApp.rangoMesActual();
-      document.getElementById('dashFechaInicio').value = mes.inicio;
-      document.getElementById('dashFechaFin').value = mes.fin;
-      cargarDashboard();
-    });
-
-    document.getElementById('btnDashLimpiar')?.addEventListener('click', () => {
-      document.getElementById('dashFechaInicio').value = '';
-      document.getElementById('dashFechaFin').value = '';
-      cargarDashboard();
-    });
   });
 
   async function cargarDashboard() {
-    const fechaInicio = document.getElementById('dashFechaInicio')?.value || '';
-    const fechaFin = document.getElementById('dashFechaFin')?.value || '';
-
     const params = new URLSearchParams({
       accion: 'listar',
-      fecha_inicio: fechaInicio,
-      fecha_fin: fechaFin,
       limite: '10',
+      incluir_estadisticas: '1',
     });
 
     try {
@@ -59,6 +27,7 @@
       if (!json.ok) return;
 
       renderizarKPIs(json.metricas || {});
+      renderizarGrafica3Meses(json.estadisticas_3m || []);
       renderizarTablaRecientes(json.data || []);
     } catch {
       SoniaApp.alertaError('No se pudieron cargar los indicadores del tablero.');
@@ -79,7 +48,6 @@
     document.getElementById('kpiTotalClientes').textContent = String(m.total_clientes || 0);
     document.getElementById('kpiTotalProductos').textContent = String(m.total_productos || 0);
 
-    // Barras de distribución
     const pct = (cant) => (totalPres > 0 ? Math.round((Number(cant || 0) / totalPres) * 100) : 0);
 
     document.getElementById('lblDistPendientes').textContent = `${m.cant_pendientes || 0} (${SoniaApp.moneda(m.monto_pendientes || 0)})`;
@@ -95,6 +63,94 @@
     document.getElementById('barRechazados').style.width = `${pct(m.cant_rechazados)}%`;
   }
 
+  function renderizarGrafica3Meses(serie) {
+    const canvas = document.getElementById('graficaUltimos3Meses');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    const esOscuro = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    const colorTexto = esOscuro ? '#93a7a2' : '#52635f';
+    const colorGrid = esOscuro ? 'rgba(255,255,255,0.08)' : 'rgba(18,33,30,0.08)';
+
+    const labels = serie.map((item) => item.etiqueta);
+    const cotizado = serie.map((item) => Number(item.monto_cotizado || 0));
+    const aprobadoPagado = serie.map((item) => Number(item.monto_aprobado_pagado || 0));
+    const cobrado = serie.map((item) => Number(item.monto_cobrado || 0));
+
+    if (grafica3Meses) {
+      grafica3Meses.destroy();
+    }
+
+    grafica3Meses = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Cotizado',
+            data: cotizado,
+            backgroundColor: esOscuro ? 'rgba(45, 212, 191, 0.78)' : 'rgba(15, 118, 110, 0.85)',
+            borderRadius: 6,
+            maxBarThickness: 36,
+          },
+          {
+            label: 'Aprobado / Pagado',
+            data: aprobadoPagado,
+            backgroundColor: esOscuro ? 'rgba(74, 222, 128, 0.78)' : 'rgba(21, 128, 61, 0.85)',
+            borderRadius: 6,
+            maxBarThickness: 36,
+          },
+          {
+            label: 'Cobrado en abonos',
+            data: cobrado,
+            backgroundColor: esOscuro ? 'rgba(148, 163, 184, 0.72)' : 'rgba(18, 33, 30, 0.78)',
+            borderRadius: 6,
+            maxBarThickness: 36,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: colorTexto,
+              usePointStyle: true,
+              boxWidth: 8,
+              padding: 16,
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
+            },
+          },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${SoniaApp.moneda(ctx.parsed.y || 0)}`,
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              color: colorTexto,
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
+            },
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: colorGrid },
+            ticks: {
+              color: colorTexto,
+              callback: (val) => SoniaApp.moneda(val),
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
+            },
+          },
+        },
+      },
+    });
+  }
+
   function renderizarTablaRecientes(lista) {
     const tbody = document.getElementById('tbodyRecientesDashboard');
     if (!tbody) return;
@@ -103,7 +159,7 @@
       tbody.innerHTML = `
         <tr>
           <td colspan="6" class="text-center py-4 text-secondary">
-            No se encontraron presupuestos en el periodo seleccionado.
+            No se encontraron presupuestos registrados.
           </td>
         </tr>`;
       return;
@@ -136,4 +192,3 @@
       .join('');
   }
 })();
-

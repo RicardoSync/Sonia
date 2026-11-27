@@ -111,6 +111,17 @@ CREATE TABLE IF NOT EXISTS presupuesto_pagos (
     INDEX idx_pagos_fecha (fecha_pago)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 9. Tabla de Configuración de API AdminWisp (Registro único limitado a id = 1)
+CREATE TABLE IF NOT EXISTS api_adminwisp (
+    id INT PRIMARY KEY DEFAULT 1,
+    endpoint VARCHAR(255) NOT NULL,
+    token VARCHAR(255) NOT NULL,
+    subdominio VARCHAR(100) NOT NULL,
+    id_usuario_admin INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -------------------------------------------------------------
 -- Datos de ejemplo iniciales para probar tu MVP hoy
 -- -------------------------------------------------------------

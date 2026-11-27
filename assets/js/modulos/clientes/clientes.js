@@ -13,7 +13,10 @@
   'use strict';
 
   const ENDPOINT = SoniaApp.apiUrl('ClienteController.php');
+  const ENDPOINT_ADMINWISP = SoniaApp.apiUrl('AdminwispApiController.php');
   let tabla = null;
+  let timerBusquedaAw = null;
+  let resultadosAwCache = [];
 
   document.addEventListener('DOMContentLoaded', () => {
     const modalCrearEl = document.getElementById('modalCrearCliente');
@@ -23,6 +26,7 @@
 
     inicializarTabla();
     cargarClientes();
+    inicializarBuscadorAdminwisp(modalCrearEl);
 
     // Filtro por fechas
     document.getElementById('formFiltroClientes')?.addEventListener('submit', (e) => {
@@ -253,6 +257,143 @@
     } catch {
       SoniaApp.alertaError('Error de red al intentar eliminar el cliente.');
     }
+  }
+
+  function inicializarBuscadorAdminwisp(modalCrearEl) {
+    const chk = document.getElementById('chkClientesAdminwisp');
+    const bloque = document.getElementById('bloqueBuscadorAdminwisp');
+    const input = document.getElementById('buscarClienteAdminwisp');
+    const listaEl = document.getElementById('resultadosClienteAdminwisp');
+    const estadoEl = document.getElementById('estadoBusquedaAdminwisp');
+
+    const limpiarBuscador = () => {
+      if (input) input.value = '';
+      if (listaEl) {
+        listaEl.innerHTML = '';
+        listaEl.classList.add('d-none');
+      }
+      if (estadoEl) {
+        estadoEl.textContent = '';
+        estadoEl.classList.add('d-none');
+      }
+      resultadosAwCache = [];
+    };
+
+    modalCrearEl?.addEventListener('show.bs.modal', () => {
+      if (chk) chk.checked = false;
+      bloque?.classList.add('d-none');
+      limpiarBuscador();
+    });
+
+    chk?.addEventListener('change', () => {
+      const activo = chk.checked;
+      bloque?.classList.toggle('d-none', !activo);
+      limpiarBuscador();
+      if (activo) {
+        input?.focus();
+      }
+    });
+
+    input?.addEventListener('input', () => {
+      const q = input.value.trim();
+      if (timerBusquedaAw) clearTimeout(timerBusquedaAw);
+
+      if (q.length < 2) {
+        if (listaEl) {
+          listaEl.innerHTML = '';
+          listaEl.classList.add('d-none');
+        }
+        if (estadoEl) {
+          estadoEl.textContent = q.length === 0 ? '' : 'Escribe al menos 2 caracteres para buscar...';
+          estadoEl.classList.toggle('d-none', q.length === 0);
+        }
+        return;
+      }
+
+      if (estadoEl) {
+        estadoEl.textContent = 'Buscando en AdminWisp...';
+        estadoEl.className = 'small text-secondary mt-1';
+        estadoEl.classList.remove('d-none');
+      }
+
+      timerBusquedaAw = setTimeout(async () => {
+        try {
+          const resp = await fetch(
+            `${ENDPOINT_ADMINWISP}?accion=buscar_clientes&query=${encodeURIComponent(q)}`
+          );
+          const json = await resp.json();
+
+          if (!json.ok) {
+            resultadosAwCache = [];
+            listaEl?.classList.add('d-none');
+            if (estadoEl) {
+              estadoEl.className = 'small text-danger mt-1';
+              estadoEl.textContent = json.mensaje || 'No se pudo consultar AdminWisp.';
+              estadoEl.classList.remove('d-none');
+            }
+            return;
+          }
+
+          resultadosAwCache = Array.isArray(json.data) ? json.data : [];
+          if (!resultadosAwCache.length) {
+            listaEl?.classList.add('d-none');
+            if (estadoEl) {
+              estadoEl.className = 'small text-secondary mt-1';
+              estadoEl.textContent = 'Sin coincidencias en AdminWisp.';
+              estadoEl.classList.remove('d-none');
+            }
+            return;
+          }
+
+          estadoEl?.classList.add('d-none');
+          if (listaEl) {
+            listaEl.innerHTML = resultadosAwCache
+              .map((c, idx) => {
+                const tel = c.telefono ? `Tel: ${SoniaApp.escapeHtml(c.telefono)}` : 'Sin teléfono';
+                const dir = c.direccion ? ` · ${SoniaApp.escapeHtml(c.direccion)}` : '';
+                return `
+                  <button
+                    type="button"
+                    class="list-group-item list-group-item-action py-2 px-3 text-start btn-sel-aw-cliente"
+                    data-idx="${idx}"
+                  >
+                    <div class="fw-semibold small">${SoniaApp.escapeHtml(c.nombre)}</div>
+                    <div class="text-secondary" style="font-size: 0.76rem;">${tel}${dir}</div>
+                  </button>`;
+              })
+              .join('');
+            listaEl.classList.remove('d-none');
+          }
+        } catch {
+          listaEl?.classList.add('d-none');
+          if (estadoEl) {
+            estadoEl.className = 'small text-danger mt-1';
+            estadoEl.textContent = 'Error de conexión al consultar AdminWisp.';
+            estadoEl.classList.remove('d-none');
+          }
+        }
+      }, 320);
+    });
+
+    listaEl?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-sel-aw-cliente');
+      if (!btn) return;
+      const idx = Number.parseInt(btn.dataset.idx || '-1', 10);
+      const sel = resultadosAwCache[idx];
+      if (!sel) return;
+
+      document.getElementById('crearCliNombre').value = sel.nombre || '';
+      document.getElementById('crearCliTelefono').value = sel.telefono || '';
+      document.getElementById('crearCliDireccion').value = sel.direccion || '';
+
+      listaEl.classList.add('d-none');
+      if (input) input.value = sel.nombre || '';
+      if (estadoEl) {
+        estadoEl.className = 'small text-success mt-1 fw-semibold';
+        estadoEl.textContent = `Cliente cargado desde AdminWisp: ${sel.nombre}. Revisa los datos y guarda.`;
+        estadoEl.classList.remove('d-none');
+      }
+    });
   }
 })();
 

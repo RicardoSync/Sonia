@@ -68,12 +68,18 @@ class PresupuestoController
         $data = array_map(static fn(PresupuestoDTO $p) => $p->toArray(), $presupuestos);
         $metricas = $this->presupuestoDAO->obtenerMetricas($fechaInicio, $fechaFin);
 
-        return [
+        $resp = [
             'ok' => true,
             'data' => $data,
             'metricas' => $metricas,
             'total' => count($data),
         ];
+
+        if (!empty($filtros['incluir_estadisticas'])) {
+            $resp['estadisticas_3m'] = $this->presupuestoDAO->obtenerEstadisticasUltimosMeses(3);
+        }
+
+        return $resp;
     }
 
     /**

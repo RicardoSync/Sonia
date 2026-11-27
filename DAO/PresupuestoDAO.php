@@ -647,5 +647,93 @@ class PresupuestoDAO
 
         return $metricas;
     }
+
+    /**
+     * Obtiene las estadísticas mensuales consolidadas de los últimos N meses (por defecto 3):
+     * monto cotizado, monto aprobado/pagado, monto cobrado en pagos y cantidad de presupuestos.
+     *
+     * @param int $meses Número de meses recientes a incluir (incluyendo el mes actual)
+     * @return array<int, array<string, mixed>>
+     */
+    public function obtenerEstadisticasUltimosMeses(int $meses = 3): array
+    {
+        $meses = max(1, min(12, $meses));
+        $nombresMes = [
+            1 => 'Ene', 2 => 'Feb', 3 => 'Mar', 4 => 'Abr',
+            5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago',
+            9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dic',
+        ];
+
+        $hoy = new DateTimeImmutable('first day of this month');
+        $inicioObj = $hoy->modify('-' . ($meses - 1) . ' months');
+        $fechaInicio = $inicioObj->format('Y-m-01');
+
+        $serie = [];
+        for ($i = 0; $i < $meses; $i++) {
+            $m = $inicioObj->modify("+{$i} months");
+            $clave = $m->format('Y-m');
+            $numMes = (int) $m->format('n');
+            $serie[$clave] = [
+                'mes_clave' => $clave,
+                'etiqueta' => ($nombresMes[$numMes] ?? $m->format('M')) . ' ' . $m->format('Y'),
+                'cantidad' => 0,
+                'monto_cotizado' => 0.00,
+                'monto_aprobado_pagado' => 0.00,
+                'monto_cobrado' => 0.00,
+            ];
+        }
+
+        $sqlPres = "SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes,
+                           COUNT(*) AS cantidad,
+                           COALESCE(SUM(total), 0) AS monto_cotizado,
+                           COALESCE(SUM(CASE WHEN estado IN ('aprobado', 'pagado') THEN total ELSE 0 END), 0) AS monto_aprobado_pagado
+                    FROM presupuestos
+                    WHERE fecha >= ?
+                    GROUP BY DATE_FORMAT(fecha, '%Y-%m')
+                    ORDER BY mes ASC";
+        $stmtP = $this->db->prepare($sqlPres);
+        if ($stmtP) {
+            $stmtP->bind_param('s', $fechaInicio);
+            $stmtP->execute();
+            $resP = $stmtP->get_result();
+            while ($r = $resP->fetch_assoc()) {
+                $clave = (string) ($r['mes'] ?? '');
+                if (isset($serie[$clave])) {
+                    $serie[$clave]['cantidad'] = (int) ($r['cantidad'] ?? 0);
+                    $serie[$clave]['monto_cotizado'] = round((float) ($r['monto_cotizado'] ?? 0), 2);
+                    $serie[$clave]['monto_aprobado_pagado'] = round((float) ($r['monto_aprobado_pagado'] ?? 0), 2);
+                }
+            }
+            $stmtP->close();
+        }
+
+        $checkPagos = $this->db->query("SHOW TABLES LIKE 'presupuesto_pagos'");
+        if ($checkPagos && $checkPagos->num_rows > 0) {
+            $checkPagos->free();
+            $sqlPagos = "SELECT DATE_FORMAT(fecha_pago, '%Y-%m') AS mes,
+                                COALESCE(SUM(monto), 0) AS monto_cobrado
+                         FROM presupuesto_pagos
+                         WHERE fecha_pago >= ?
+                         GROUP BY DATE_FORMAT(fecha_pago, '%Y-%m')
+                         ORDER BY mes ASC";
+            $stmtPg = $this->db->prepare($sqlPagos);
+            if ($stmtPg) {
+                $stmtPg->bind_param('s', $fechaInicio);
+                $stmtPg->execute();
+                $resPg = $stmtPg->get_result();
+                while ($r = $resPg->fetch_assoc()) {
+                    $clave = (string) ($r['mes'] ?? '');
+                    if (isset($serie[$clave])) {
+                        $serie[$clave]['monto_cobrado'] = round((float) ($r['monto_cobrado'] ?? 0), 2);
+                    }
+                }
+                $stmtPg->close();
+            }
+        } elseif ($checkPagos) {
+            $checkPagos->free();
+        }
+
+        return array_values($serie);
+    }
 }
 
