@@ -65,11 +65,11 @@ CREATE TABLE IF NOT EXISTS presupuesto_detalles (
     FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE SET NULL
 );
 
--- 6. Tabla de Usuarios del Sistema (Acceso protegido a Sonia)
+-- 6. Tabla de Usuarios del Sistema (Acceso protegido a Sonia - cuenta única por correo)
 CREATE TABLE IF NOT EXISTS usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(150) NOT NULL,
-    usuario VARCHAR(60) NOT NULL UNIQUE,
+    usuario VARCHAR(150) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     rol ENUM('admin', 'vendedor') NOT NULL DEFAULT 'admin',
     estado TINYINT(1) NOT NULL DEFAULT 1,
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
 CREATE TABLE IF NOT EXISTS login_intentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ip VARCHAR(45) NOT NULL,
-    usuario_intento VARCHAR(100) NOT NULL DEFAULT '',
+    usuario_intento VARCHAR(150) NOT NULL DEFAULT '',
     motivo VARCHAR(50) NOT NULL DEFAULT 'credenciales',
     exitoso TINYINT(1) NOT NULL DEFAULT 0,
     user_agent VARCHAR(255) DEFAULT NULL,

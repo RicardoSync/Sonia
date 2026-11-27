@@ -169,6 +169,49 @@ class UsuarioDAO
     }
 
     /**
+     * Cuenta el total de usuarios registrados en la base de datos del tenant actual.
+     *
+     * @return int Cantidad total de registros en `usuarios`
+     */
+    public function contarTotal(): int
+    {
+        $res = $this->db->query("SELECT COUNT(*) AS c FROM usuarios");
+        if (!$res) {
+            return 0;
+        }
+        $row = $res->fetch_assoc();
+        $res->free();
+        return (int) ($row['c'] ?? 0);
+    }
+
+    /**
+     * Actualiza únicamente la contraseña cifrada (bcrypt) de un usuario existente.
+     *
+     * @param int    $id            ID del usuario
+     * @param string $passwordPlano Nueva contraseña en texto plano
+     * @return bool True si se actualizó correctamente
+     */
+    public function actualizarPassword(int $id, string $passwordPlano): bool
+    {
+        if ($id <= 0 || $passwordPlano === '') {
+            return false;
+        }
+
+        $hash = password_hash($passwordPlano, PASSWORD_BCRYPT);
+        $sql = "UPDATE usuarios SET password = ? WHERE id = ?";
+        $stmt = $this->db->prepare($sql);
+        if (!$stmt) {
+            return false;
+        }
+
+        $stmt->bind_param('si', $hash, $id);
+        $ok = $stmt->execute();
+        $stmt->close();
+
+        return $ok;
+    }
+
+    /**
      * Cuenta cuántos usuarios administradores activos existen actualmente.
      * Se utiliza para impedir desactivar o borrar al último administrador del sistema.
      *

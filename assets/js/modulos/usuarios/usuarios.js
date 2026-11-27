@@ -1,13 +1,13 @@
 /**
  * Archivo: assets/js/modulos/usuarios/usuarios.js
- * Módulo: Usuarios
+ * Módulo: Usuarios (Cuenta Única)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Lógica frontend CRUD para el módulo de Usuarios.
- * Gestiona tabla interactiva DataTables, filtros por fecha de alta y rol,
- * alta en `modal_crear.php`, actualización en `modal_editar.php` y baja segura.
+ * Lógica frontend para el módulo de Cuenta de Usuario única.
+ * Muestra el único usuario vinculado al correo electrónico de acceso y permite
+ * exclusivamente cambiar su contraseña (mínimo 8 caracteres).
  */
 (() => {
   'use strict';
@@ -25,7 +25,7 @@
     inicializarTabla();
     cargarUsuarios();
 
-    // Filtros por rango de fecha y rol
+    // Filtros por rango de fecha
     document.getElementById('formFiltroUsuarios')?.addEventListener('submit', (e) => {
       e.preventDefault();
       cargarUsuarios();
@@ -34,16 +34,20 @@
     document.getElementById('btnLimpiarFiltroUsuarios')?.addEventListener('click', () => {
       document.getElementById('usrFechaInicio').value = '';
       document.getElementById('usrFechaFin').value = '';
-      document.getElementById('usrFiltroRol').value = '';
       cargarUsuarios();
     });
 
-    // Crear nuevo usuario
+    // Crear usuario único (solo permitido si no existe ninguno)
     document.getElementById('formCrearUsuario')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.currentTarget;
       const p1 = document.getElementById('crearUsrPassword').value;
       const p2 = document.getElementById('crearUsrPasswordConfirmar').value;
+
+      if (p1.length < 8) {
+        SoniaApp.alertaError('La contraseña debe tener al menos 8 caracteres.');
+        return;
+      }
 
       if (p1 !== p2) {
         SoniaApp.alertaError('Las contraseñas ingresadas no coinciden.');
@@ -51,7 +55,6 @@
       }
 
       const fd = new FormData(form);
-      fd.set('estado', document.getElementById('crearUsrEstado').checked ? '1' : '0');
       fd.append('accion', 'crear');
 
       try {
@@ -64,7 +67,6 @@
         }
 
         form.reset();
-        document.getElementById('crearUsrEstado').checked = true;
         modalCrear?.hide();
         SoniaApp.toast('success', json.mensaje);
         cargarUsuarios();
@@ -73,20 +75,24 @@
       }
     });
 
-    // Actualizar usuario existente
+    // Actualizar únicamente contraseña
     document.getElementById('formEditarUsuario')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.currentTarget;
       const p1 = document.getElementById('editUsrPassword').value;
       const p2 = document.getElementById('editUsrPasswordConfirmar').value;
 
-      if (p1 !== '' && p1 !== p2) {
+      if (p1.length < 8) {
+        SoniaApp.alertaError('La nueva contraseña debe tener mínimo 8 caracteres.');
+        return;
+      }
+
+      if (p1 !== p2) {
         SoniaApp.alertaError('La confirmación de la nueva contraseña no coincide.');
         return;
       }
 
       const fd = new FormData(form);
-      fd.set('estado', document.getElementById('editUsrEstado').checked ? '1' : '0');
       fd.append('accion', 'actualizar');
 
       try {
@@ -98,33 +104,20 @@
           return;
         }
 
+        form.reset();
         modalEditar?.hide();
         SoniaApp.toast('success', json.mensaje);
         cargarUsuarios();
       } catch {
-        SoniaApp.alertaError('Error al actualizar el usuario.');
+        SoniaApp.alertaError('Error al actualizar la contraseña.');
       }
     });
 
-    // Acciones en la tabla (Editar / Eliminar)
+    // Botón Cambiar Contraseña en la tabla
     document.querySelector('#tablaUsuarios tbody')?.addEventListener('click', async (e) => {
       const btnEditar = e.target.closest('.btn-editar-usuario');
       if (btnEditar) {
         await abrirModalEditar(btnEditar.dataset.id, modalEditar);
-        return;
-      }
-
-      const btnEliminar = e.target.closest('.btn-eliminar-usuario');
-      if (btnEliminar) {
-        const id = btnEliminar.dataset.id;
-        const nombre = btnEliminar.dataset.nombre || '';
-        const ok = await SoniaApp.confirmar(
-          'Eliminar usuario',
-          `¿Seguro que deseas revocar y eliminar permanentemente a "${nombre}"?`,
-          'Sí, eliminar'
-        );
-        if (!ok) return;
-        await eliminarUsuario(id);
       }
     });
   });
@@ -133,27 +126,19 @@
     tabla = new DataTable('#tablaUsuarios', {
       language: SoniaApp.idiomaDataTables,
       order: [[0, 'asc']],
-      pageLength: 10,
+      paging: false,
+      searching: false,
+      info: false,
       columns: [
         { data: 'id' },
         {
           data: null,
           render: (row) => {
             const tuBadge = Number(row.id) === Number(usuarioSesionId)
-              ? ' <span class="badge text-bg-info ms-1">Tú</span>'
+              ? ' <span class="badge text-bg-info ms-1">Sesión activa</span>'
               : '';
-            return `<span class="fw-semibold">${SoniaApp.escapeHtml(row.nombre)}</span>${tuBadge}`;
+            return `<span class="fw-semibold">${SoniaApp.escapeHtml(row.usuario)}</span>${tuBadge}`;
           },
-        },
-        {
-          data: 'usuario',
-          render: (val) => `<code class="fw-semibold">@${SoniaApp.escapeHtml(val)}</code>`,
-        },
-        {
-          data: 'rol',
-          render: (val) => (val === 'admin'
-            ? '<span class="badge text-bg-primary"><i class="bi bi-shield-lock me-1"></i>Administrador</span>'
-            : '<span class="badge text-bg-secondary"><i class="bi bi-person me-1"></i>Vendedor</span>'),
         },
         {
           data: 'estado',
@@ -179,20 +164,10 @@
           orderable: false,
           searchable: false,
           className: 'text-center',
-          render: (row) => {
-            const esPropio = Number(row.id) === Number(usuarioSesionId);
-            const btnDel = esPropio
-              ? `<button type="button" class="btn btn-outline-secondary" disabled title="Tu sesión actual"><i class="bi bi-trash"></i></button>`
-              : `<button type="button" class="btn btn-outline-danger btn-eliminar-usuario" data-id="${row.id}" data-nombre="${SoniaApp.escapeHtml(row.nombre)}" title="Eliminar usuario"><i class="bi bi-trash"></i></button>`;
-
-            return `
-              <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn btn-outline-warning btn-editar-usuario" data-id="${row.id}" title="Editar usuario">
-                  <i class="bi bi-pencil-square"></i>
-                </button>
-                ${btnDel}
-              </div>`;
-          },
+          render: (row) => `
+            <button type="button" class="btn btn-outline-warning btn-sm btn-editar-usuario" data-id="${row.id}" title="Cambiar contraseña">
+              <i class="bi bi-key-fill me-1"></i>Cambiar Contraseña
+            </button>`,
         },
       ],
     });
@@ -203,7 +178,6 @@
       accion: 'listar',
       fecha_inicio: document.getElementById('usrFechaInicio')?.value || '',
       fecha_fin: document.getElementById('usrFechaFin')?.value || '',
-      rol: document.getElementById('usrFiltroRol')?.value || '',
     });
 
     try {
@@ -212,12 +186,16 @@
 
       if (json.ok && tabla) {
         usuarioSesionId = Number(json.usuario_actual_id || 0);
+        const btnNuevo = document.getElementById('btnNuevoUsuario');
+        if (btnNuevo) {
+          btnNuevo.classList.toggle('d-none', !json.puede_crear);
+        }
         tabla.clear();
         tabla.rows.add(json.data || []);
         tabla.draw();
       }
     } catch {
-      SoniaApp.alertaError('No se pudo cargar el listado de usuarios.');
+      SoniaApp.alertaError('No se pudo cargar la información de tu cuenta.');
     }
   }
 
@@ -233,10 +211,7 @@
 
       const u = json.data;
       document.getElementById('editUsrId').value = u.id;
-      document.getElementById('editUsrNombre').value = u.nombre || '';
       document.getElementById('editUsrUsuario').value = u.usuario || '';
-      document.getElementById('editUsrRol').value = u.rol || 'admin';
-      document.getElementById('editUsrEstado').checked = Number(u.estado) === 1;
       document.getElementById('editUsrPassword').value = '';
       document.getElementById('editUsrPasswordConfirmar').value = '';
 
@@ -245,24 +220,4 @@
       SoniaApp.alertaError('Error al obtener los datos del usuario.');
     }
   }
-
-  async function eliminarUsuario(id) {
-    const fd = new FormData();
-    fd.append('accion', 'eliminar');
-    fd.append('id', id);
-
-    try {
-      const resp = await fetch(ENDPOINT, { method: 'POST', body: fd });
-      const json = await resp.json();
-      if (!json.ok) {
-        SoniaApp.alertaError(json.mensaje);
-        return;
-      }
-      SoniaApp.toast('success', json.mensaje);
-      cargarUsuarios();
-    } catch {
-      SoniaApp.alertaError('Error al intentar eliminar el usuario.');
-    }
-  }
 })();
-

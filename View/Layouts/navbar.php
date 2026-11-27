@@ -123,7 +123,7 @@
                   />
                   <p>
                     <?= htmlspecialchars($nombreSesion, ENT_QUOTES, 'UTF-8') ?>
-                    <small>@<?= htmlspecialchars($loginSesion, ENT_QUOTES, 'UTF-8') ?> &bull; <?= htmlspecialchars($rolSesion, ENT_QUOTES, 'UTF-8') ?></small>
+                    <small><?= htmlspecialchars($loginSesion, ENT_QUOTES, 'UTF-8') ?></small>
                     <small>Sonia &bull; Software Escobedo</small>
                   </p>
                 </li>

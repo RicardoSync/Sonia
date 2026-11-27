@@ -67,6 +67,23 @@ function obtenerBaseUrlProyecto(): string
 }
 
 /**
+ * Calcula la URL absoluta base del proyecto (ej. "http://localhost/Sonia")
+ * para construir enlaces de validación enviados por correo electrónico.
+ *
+ * @return string URL absoluta sin barra final
+ */
+function obtenerUrlAbsolutaBase(): string
+{
+    $esHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443)
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+
+    $esquema = $esHttps ? 'https' : 'http';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    return $esquema . '://' . $host . obtenerBaseUrlProyecto();
+}
+
+/**
  * Verifica si existe una sesión autenticada vigente y actualiza su marca de actividad.
  *
  * @return bool True si el usuario tiene sesión válida, False en caso contrario
@@ -75,7 +92,7 @@ function estaAutenticado(): bool
 {
     iniciarSesionSegura();
 
-    if (empty($_SESSION['autenticado']) || empty($_SESSION['id_usuario'])) {
+    if (empty($_SESSION['autenticado']) || empty($_SESSION['id_usuario']) || empty($_SESSION['tenant_db'])) {
         return false;
     }
 

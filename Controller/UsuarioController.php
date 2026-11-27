@@ -1,15 +1,16 @@
 <?php
 /**
  * Archivo: UsuarioController.php
- * Tipo: Controller (Controlador HTTP / AJAX Protegido)
+ * Tipo: Controller (Controlador HTTP / AJAX Protegido - Cuenta Única por Tenant)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Controlador CRUD completo para la administración de Usuarios del sistema.
- * Valida unicidad de `usuario`, fortaleza mínima de contraseñas, filtros por fecha
- * de registro y reglas de protección (impedir eliminar el usuario en sesión actual
- * o dejar a Sonia sin ningún administrador activo).
+ * Controlador CRUD restringido a 1 solo usuario por cuenta/empresa:
+ * - Solo permite crear 1 usuario único (si la tabla está vacía) identificado por correo electrónico.
+ * - Solo permite editar la contraseña del usuario único (mínimo 8 caracteres), sin modificar
+ *   el correo de acceso ni otros atributos.
+ * - Impide la eliminación de la cuenta principal.
  */
 
 require_once __DIR__ . '/../Includes/auth.php';
@@ -20,6 +21,9 @@ class UsuarioController
 {
     /** @var UsuarioDAO Acceso a datos de usuarios */
     private UsuarioDAO $usuarioDAO;
+
+    /** @var int Longitud mínima de contraseña */
+    private const MIN_PASSWORD_LEN = 8;
 
     /**
      * Constructor de UsuarioController.
@@ -32,7 +36,7 @@ class UsuarioController
     }
 
     /**
-     * Lista usuarios aplicando filtros opcionales de rango de fechas y rol.
+     * Lista el usuario único registrado aplicando filtros opcionales por rango de fechas.
      *
      * @param array<string, mixed> $filtros Parámetros GET/POST
      * @return array<string, mixed>
@@ -41,29 +45,31 @@ class UsuarioController
     {
         $fechaInicio = !empty($filtros['fecha_inicio']) ? trim((string) $filtros['fecha_inicio']) : null;
         $fechaFin = !empty($filtros['fecha_fin']) ? trim((string) $filtros['fecha_fin']) : null;
-        $rol = !empty($filtros['rol']) ? trim((string) $filtros['rol']) : null;
 
-        $usuarios = $this->usuarioDAO->listar($fechaInicio, $fechaFin, $rol);
+        $usuarios = $this->usuarioDAO->listar($fechaInicio, $fechaFin, null);
         $data = array_map(static fn(UsuarioDTO $u) => $u->toArray(), $usuarios);
+        $totalEnBd = $this->usuarioDAO->contarTotal();
 
         return [
             'ok' => true,
             'data' => $data,
             'usuario_actual_id' => (int) ($_SESSION['id_usuario'] ?? 0),
+            'puede_crear' => $totalEnBd < 1,
             'total' => count($data),
         ];
     }
 
     /**
-     * Obtiene los datos públicos de un usuario por su ID.
+     * Obtiene los datos públicos del usuario único por su ID.
      *
      * @param int $id ID del usuario
      * @return array<string, mixed>
      */
     public function obtener(int $id): array
     {
-        if ($id <= 0) {
-            return ['ok' => false, 'mensaje' => 'ID de usuario inválido.'];
+        $idActual = (int) ($_SESSION['id_usuario'] ?? 0);
+        if ($id <= 0 || ($idActual > 0 && $id !== $idActual)) {
+            return ['ok' => false, 'mensaje' => 'Solo puedes consultar tu propia cuenta de usuario.'];
         }
 
         $usuario = $this->usuarioDAO->obtenerPorId($id);
@@ -78,41 +84,44 @@ class UsuarioController
     }
 
     /**
-     * Valida y registra un nuevo usuario cifrando su contraseña con bcrypt.
+     * Permite crear únicamente 1 usuario (con correo electrónico y contraseña >= 8 caracteres)
+     * en caso de que la base de datos aún no tenga ningún usuario registrado.
      *
      * @param array<string, mixed> $input Datos del formulario
      * @return array<string, mixed>
      */
     public function crear(array $input): array
     {
-        $dto = UsuarioDTO::fromArray($input);
-        $passRaw = (string) ($input['password'] ?? '');
-        $passConfirm = (string) ($input['password_confirmar'] ?? $passRaw);
-
-        if ($dto->getNombre() === '') {
-            return ['ok' => false, 'mensaje' => 'El nombre completo es obligatorio.'];
-        }
-
-        if ($dto->getUsuario() === '' || !preg_match('/^[a-z0-9._-]{3,60}$/', $dto->getUsuario())) {
+        if ($this->usuarioDAO->contarTotal() >= 1) {
             return [
                 'ok' => false,
-                'mensaje' => 'El nombre de usuario debe tener entre 3 y 60 caracteres (letras, números, punto, guion o guion bajo).',
+                'mensaje' => 'Solo se permite 1 usuario en esta cuenta. No es posible crear usuarios adicionales.',
             ];
         }
 
-        if (mb_strlen($passRaw, 'UTF-8') < 6) {
-            return ['ok' => false, 'mensaje' => 'La contraseña debe tener al menos 6 caracteres.'];
+        $correo = strtolower(trim((string) ($input['usuario'] ?? $input['correo'] ?? '')));
+        $passRaw = (string) ($input['password'] ?? '');
+        $passConfirm = (string) ($input['password_confirmar'] ?? $passRaw);
+
+        if ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL) || mb_strlen($correo, 'UTF-8') > 150) {
+            return ['ok' => false, 'mensaje' => 'Debes ingresar un correo electrónico válido.'];
+        }
+
+        if (mb_strlen($passRaw, 'UTF-8') < self::MIN_PASSWORD_LEN) {
+            return [
+                'ok' => false,
+                'mensaje' => 'La contraseña debe tener al menos ' . self::MIN_PASSWORD_LEN . ' caracteres.',
+            ];
         }
 
         if ($passRaw !== $passConfirm) {
             return ['ok' => false, 'mensaje' => 'Las contraseñas ingresadas no coinciden.'];
         }
 
-        if ($this->usuarioDAO->existeUsuario($dto->getUsuario())) {
-            return ['ok' => false, 'mensaje' => "El usuario '{$dto->getUsuario()}' ya está en uso."];
-        }
+        $parteLocal = explode('@', $correo)[0] ?? 'Administrador';
+        $nombre = ucwords(str_replace(['.', '_', '-'], ' ', $parteLocal));
 
-        $dto->setPassword($passRaw);
+        $dto = new UsuarioDTO(null, $nombre, $correo, $passRaw, 'admin', 1);
         $nuevoId = $this->usuarioDAO->crear($dto);
 
         if ($nuevoId === false) {
@@ -128,18 +137,19 @@ class UsuarioController
     }
 
     /**
-     * Valida y actualiza un usuario existente (contraseña opcional si no desea cambiarse).
+     * Actualiza EXCLUSIVAMENTE la contraseña del único usuario de la cuenta.
+     * No permite cambiar el correo electrónico, nombre, rol ni estado.
      *
-     * @param array<string, mixed> $input Datos del formulario incluyendo `id`
+     * @param array<string, mixed> $input Datos del formulario incluyendo `id`, `password` y `password_confirmar`
      * @return array<string, mixed>
      */
     public function actualizar(array $input): array
     {
-        $dto = UsuarioDTO::fromArray($input);
-        $id = $dto->getId();
+        $id = isset($input['id']) ? (int) $input['id'] : 0;
+        $idActual = (int) ($_SESSION['id_usuario'] ?? 0);
 
-        if ($id === null || $id <= 0) {
-            return ['ok' => false, 'mensaje' => 'ID de usuario inválido.'];
+        if ($id <= 0 || ($idActual > 0 && $id !== $idActual)) {
+            return ['ok' => false, 'mensaje' => 'Solo puedes modificar la contraseña de tu cuenta activa.'];
         }
 
         $existente = $this->usuarioDAO->obtenerPorId($id);
@@ -147,94 +157,47 @@ class UsuarioController
             return ['ok' => false, 'mensaje' => 'El usuario que intentas editar no existe.'];
         }
 
-        if ($dto->getNombre() === '') {
-            return ['ok' => false, 'mensaje' => 'El nombre completo es obligatorio.'];
+        $passRaw = (string) ($input['password'] ?? '');
+        $passConfirm = (string) ($input['password_confirmar'] ?? '');
+
+        if ($passRaw === '') {
+            return ['ok' => false, 'mensaje' => 'Debes ingresar la nueva contraseña.'];
         }
 
-        if ($dto->getUsuario() === '' || !preg_match('/^[a-z0-9._-]{3,60}$/', $dto->getUsuario())) {
+        if (mb_strlen($passRaw, 'UTF-8') < self::MIN_PASSWORD_LEN) {
             return [
                 'ok' => false,
-                'mensaje' => 'El usuario debe tener entre 3 y 60 caracteres alfanuméricos válidos.',
+                'mensaje' => 'La nueva contraseña debe tener mínimo ' . self::MIN_PASSWORD_LEN . ' caracteres.',
             ];
         }
 
-        if ($this->usuarioDAO->existeUsuario($dto->getUsuario(), $id)) {
-            return ['ok' => false, 'mensaje' => "El usuario '{$dto->getUsuario()}' ya pertenece a otra cuenta."];
+        if ($passRaw !== $passConfirm) {
+            return ['ok' => false, 'mensaje' => 'La confirmación de la nueva contraseña no coincide.'];
         }
 
-        // Impedir que el usuario actual se desactive a sí mismo
-        $idActual = (int) ($_SESSION['id_usuario'] ?? 0);
-        if ($id === $idActual && $dto->getEstado() !== 1) {
-            return ['ok' => false, 'mensaje' => 'No puedes desactivar tu propia cuenta en sesión activa.'];
-        }
-
-        // Impedir dejar al sistema sin administradores activos
-        if (($dto->getRol() !== 'admin' || $dto->getEstado() !== 1) && $this->usuarioDAO->contarAdminsActivos($id) === 0) {
-            return ['ok' => false, 'mensaje' => 'Debe permanecer al menos un administrador activo en Sonia.'];
-        }
-
-        $passRaw = (string) ($input['password'] ?? '');
-        $passConfirm = (string) ($input['password_confirmar'] ?? $passRaw);
-
-        if ($passRaw !== '') {
-            if (mb_strlen($passRaw, 'UTF-8') < 6) {
-                return ['ok' => false, 'mensaje' => 'La nueva contraseña debe tener mínimo 6 caracteres.'];
-            }
-            if ($passRaw !== $passConfirm) {
-                return ['ok' => false, 'mensaje' => 'La confirmación de la nueva contraseña no coincide.'];
-            }
-            $dto->setPassword($passRaw);
-        } else {
-            $dto->setPassword(null);
-        }
-
-        if ($this->usuarioDAO->actualizar($dto)) {
-            // Si el usuario editó sus propios datos en sesión, refrescar variables de sesión
-            if ($id === $idActual) {
-                $_SESSION['nombre_usuario'] = $dto->getNombre();
-                $_SESSION['usuario_login'] = $dto->getUsuario();
-                $_SESSION['rol'] = $dto->getRol();
-            }
-
+        if ($this->usuarioDAO->actualizarPassword($id, $passRaw)) {
             return [
                 'ok' => true,
-                'mensaje' => 'Usuario actualizado correctamente.',
-                'data' => $dto->toArray(),
+                'mensaje' => 'Contraseña actualizada correctamente.',
+                'data' => $existente->toArray(),
             ];
         }
 
-        return ['ok' => false, 'mensaje' => 'No se pudieron actualizar los datos del usuario.'];
+        return ['ok' => false, 'mensaje' => 'No se pudo actualizar la contraseña.'];
     }
 
     /**
-     * Elimina un usuario verificando que no sea la sesión activa ni el último administrador.
+     * Impide eliminar el usuario único de la cuenta.
      *
-     * @param int $id ID del usuario a eliminar
+     * @param int $id ID del usuario
      * @return array<string, mixed>
      */
     public function eliminar(int $id): array
     {
-        if ($id <= 0) {
-            return ['ok' => false, 'mensaje' => 'ID inválido para eliminar.'];
-        }
-
-        $idActual = (int) ($_SESSION['id_usuario'] ?? 0);
-        if ($id === $idActual) {
-            return ['ok' => false, 'mensaje' => 'Por seguridad no puedes eliminar el usuario con el que tienes sesión iniciada.'];
-        }
-
-        if ($this->usuarioDAO->contarAdminsActivos($id) === 0) {
-            return ['ok' => false, 'mensaje' => 'No es posible eliminar al único administrador activo de Sonia.'];
-        }
-
-        if ($this->usuarioDAO->eliminar($id)) {
-            return [
-                'ok' => true,
-                'mensaje' => 'Usuario eliminado correctamente.',
-            ];
-        }
-
-        return ['ok' => false, 'mensaje' => 'No se pudo eliminar el usuario o ya no existe.'];
+        return [
+            'ok' => false,
+            'mensaje' => 'No es posible eliminar la cuenta principal del sistema.',
+        ];
     }
 }
 
@@ -263,4 +226,3 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
     echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
     exit;
 }
-
