@@ -1,6 +1,8 @@
 /vendor
 composer.lock
 intrucciones.txt
-Includes/mail_config.php
+.env
+.env.*
+!.env.example
 Includes/pending_registrations.json
 Includes/mail_debug.log

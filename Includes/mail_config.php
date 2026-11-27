@@ -1,37 +1,34 @@
 <?php
 /**
  * Archivo: Includes/mail_config.php
- * Tipo: Configuración de Correo Electrónico (SMTP)
+ * Tipo: Configuración de Correo Electrónico (SMTP vía .env)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Parámetros de envío SMTP utilizados por `Includes/Mailer.php` (PHPMailer)
- * para despachar correos de verificación de cuentas nuevas.
- * Puedes definir las credenciales mediante variables de entorno o directamente aquí.
+ * Lee los parámetros SMTP desde variables de entorno (`.env` o servidor Apache)
+ * sin almacenar contraseñas ni correos sensibles en el código fuente.
  */
 
+require_once __DIR__ . '/env.php';
+
+$smtpEnabledRaw = strtolower(trim((string) (getenv('SONIA_SMTP_ENABLED') ?: '')));
+$fallbackRaw = strtolower(trim((string) (getenv('SONIA_MAIL_FALLBACK_LOCAL') ?: 'false')));
+
 return [
-    // Habilita el envío vía SMTP con PHPMailer (requiere smtp_host, smtp_user y smtp_pass)
-    'usar_smtp' => true,
+    'usar_smtp' => $smtpEnabledRaw !== ''
+        ? in_array($smtpEnabledRaw, ['1', 'true', 'yes', 'on'], true)
+        : (bool) (getenv('SONIA_SMTP_HOST') && getenv('SONIA_SMTP_USER') && getenv('SONIA_SMTP_PASS')),
 
-    // Servidor SMTP de Gmail
-    'smtp_host' => getenv('SONIA_SMTP_HOST') ?: 'smtp.gmail.com',
-
-    // Puerto SMTP (587 para STARTTLS, 465 para SMTPS/SSL)
+    'smtp_host' => (string) (getenv('SONIA_SMTP_HOST') ?: 'smtp.gmail.com'),
     'smtp_port' => (int) (getenv('SONIA_SMTP_PORT') ?: 587),
+    'smtp_secure' => (string) (getenv('SONIA_SMTP_SECURE') ?: 'tls'),
 
-    // Cifrado: 'tls' (STARTTLS) o 'ssl' (SMTPS)
-    'smtp_secure' => getenv('SONIA_SMTP_SECURE') ?: 'tls',
+    'smtp_user' => (string) (getenv('SONIA_SMTP_USER') ?: ''),
+    'smtp_pass' => (string) (getenv('SONIA_SMTP_PASS') ?: ''),
 
-    // Usuario y App Password de Gmail
-    'smtp_user' => getenv('SONIA_SMTP_USER') ?: 'richardobedoesc@gmail.com',
-    'smtp_pass' => getenv('SONIA_SMTP_PASS') ?: 'ktkcknfnrhnrxgyr',
+    'from_email' => (string) (getenv('SONIA_MAIL_FROM') ?: (getenv('SONIA_SMTP_USER') ?: 'no-reply@sonia.local')),
+    'from_name' => (string) (getenv('SONIA_MAIL_FROM_NAME') ?: 'Sonia · Software Escobedo'),
 
-    // Remitente visible en los correos de verificación
-    'from_email' => getenv('SONIA_MAIL_FROM') ?: 'richardobedoesc@gmail.com',
-    'from_name' => getenv('SONIA_MAIL_FROM_NAME') ?: 'Sonia · Software Escobedo',
-
-    // En entorno local sin SMTP configurado, guarda el enlace en Includes/mail_debug.log
-    'permitir_fallback_local' => false,
+    'permitir_fallback_local' => in_array($fallbackRaw, ['1', 'true', 'yes', 'on'], true),
 ];

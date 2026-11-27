@@ -33,9 +33,11 @@ date_default_timezone_set("America/Mexico_City");
 ini_set("pcre.jit", 0);
 $ignorar_die = isset($ignorar_die_config) && $ignorar_die_config === true;
 
-$host = "localhost";
-$user = "adminwisp";
-$pass = "zerocuatro04";
+require_once __DIR__ . '/env.php';
+
+$host = (string) (getenv('SONIA_DB_HOST') ?: 'localhost');
+$user = (string) (getenv('SONIA_DB_USER') ?: '');
+$pass = (string) (getenv('SONIA_DB_PASS') ?: '');
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/TenantManager.php';
