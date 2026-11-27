@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS empresa (
     correo VARCHAR(100) NOT NULL,
     ruta_logotipo VARCHAR(255) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. Tabla de Clientes
 CREATE TABLE IF NOT EXISTS clientes (
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS clientes (
     correo VARCHAR(100) DEFAULT NULL,
     direccion TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Tabla Principal de Presupuestos (Encabezado)
 CREATE TABLE IF NOT EXISTS presupuestos (
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS presupuestos (
     observaciones TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Tabla de Productos y Servicios (Catálogo)
 CREATE TABLE IF NOT EXISTS productos (
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS productos (
     precio DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     estado TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Tabla de Detalle de Items del Presupuesto (Tus servicios y conceptos)
 CREATE TABLE IF NOT EXISTS presupuesto_detalles (
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS presupuesto_detalles (
     subtotal DECIMAL(10, 2) NOT NULL, -- cantidad * precio_unitario
     FOREIGN KEY (presupuesto_id) REFERENCES presupuestos(id) ON DELETE CASCADE,
     FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE SET NULL
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Tabla de Usuarios del Sistema (Acceso protegido a Sonia - cuenta única por correo)
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     estado TINYINT(1) NOT NULL DEFAULT 1,
     ultimo_login DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. Tabla de Bitácora de Intentos de Login (Anti Fuerza Bruta y Honeypot)
 CREATE TABLE IF NOT EXISTS login_intentos (
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS login_intentos (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_login_ip_fecha (ip, created_at),
     INDEX idx_login_usr_fecha (usuario_intento, created_at)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. Tabla de Pagos y Abonos de Presupuestos (Semanal, Quincenal, Mensual)
 CREATE TABLE IF NOT EXISTS presupuesto_pagos (
@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS presupuesto_pagos (
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
     INDEX idx_pagos_presupuesto (presupuesto_id),
     INDEX idx_pagos_fecha (fecha_pago)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------
 -- Datos de ejemplo iniciales para probar tu MVP hoy

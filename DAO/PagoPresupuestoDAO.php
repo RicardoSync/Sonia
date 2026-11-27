@@ -22,6 +22,66 @@ class PagoPresupuestoDAO
     public function __construct(mysqli $conexion)
     {
         $this->db = $conexion;
+        $this->asegurarEsquemaPagos();
+    }
+
+    /**
+     * Garantiza que la tabla `presupuesto_pagos` y la columna `periodicidad` existan
+     * en bases de datos creadas con versiones anteriores de `Includes/database.sql`.
+     */
+    private function asegurarEsquemaPagos(): void
+    {
+        static $verificadoPorDb = [];
+        $resDb = $this->db->query("SELECT DATABASE() AS db_actual");
+        $dbKey = $resDb ? (string) (($resDb->fetch_assoc()['db_actual'] ?? 'default')) : 'default';
+        if ($resDb) {
+            $resDb->free();
+        }
+        if (isset($verificadoPorDb[$dbKey])) {
+            return;
+        }
+        $verificadoPorDb[$dbKey] = true;
+
+        $checkTabla = $this->db->query("SHOW TABLES LIKE 'presupuesto_pagos'");
+        if (!$checkTabla || $checkTabla->num_rows === 0) {
+            if ($checkTabla) {
+                $checkTabla->free();
+            }
+            $this->db->query(
+                "CREATE TABLE IF NOT EXISTS presupuesto_pagos (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    folio_recibo VARCHAR(50) NOT NULL UNIQUE,
+                    presupuesto_id INT NOT NULL,
+                    usuario_id INT DEFAULT NULL,
+                    fecha_pago DATE NOT NULL,
+                    monto DECIMAL(10, 2) NOT NULL,
+                    periodicidad ENUM('semanal', 'quincenal', 'mensual') NOT NULL DEFAULT 'mensual',
+                    metodo_pago VARCHAR(50) NOT NULL DEFAULT 'Efectivo',
+                    referencia VARCHAR(100) DEFAULT NULL,
+                    notas TEXT DEFAULT NULL,
+                    saldo_anterior DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                    saldo_restante DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (presupuesto_id) REFERENCES presupuestos(id) ON DELETE CASCADE,
+                    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+                    INDEX idx_pagos_presupuesto (presupuesto_id),
+                    INDEX idx_pagos_fecha (fecha_pago)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+            );
+            return;
+        }
+        $checkTabla->free();
+
+        $checkCol = $this->db->query("SHOW COLUMNS FROM presupuesto_pagos LIKE 'periodicidad'");
+        if ($checkCol) {
+            if ($checkCol->num_rows === 0) {
+                $this->db->query(
+                    "ALTER TABLE presupuesto_pagos
+                     ADD COLUMN periodicidad ENUM('semanal', 'quincenal', 'mensual') NOT NULL DEFAULT 'mensual' AFTER monto"
+                );
+            }
+            $checkCol->free();
+        }
     }
 
     /**

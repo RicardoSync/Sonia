@@ -424,115 +424,38 @@ class TenantManager
     }
 
     /**
-     * Devuelve el conjunto de sentencias DDL para inicializar una BD tenant limpia de Sonia.
+     * Lee las sentencias `CREATE TABLE` directamente desde `Includes/database.sql`
+     * para garantizar coherencia total (única fuente de verdad del esquema de Sonia).
      *
      * @return array<int, string>
      */
     private function obtenerSentenciasEsquema(): array
     {
-        return [
-            "CREATE TABLE IF NOT EXISTS empresa (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                nombre VARCHAR(150) NOT NULL,
-                rfc VARCHAR(20) NOT NULL,
-                direccion TEXT NOT NULL,
-                telefono VARCHAR(20) NOT NULL,
-                correo VARCHAR(100) NOT NULL,
-                ruta_logotipo VARCHAR(255) DEFAULT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        $sqlFile = __DIR__ . '/database.sql';
+        if (!is_file($sqlFile) || !is_readable($sqlFile)) {
+            error_log('TenantManager: no se pudo leer Includes/database.sql');
+            return [];
+        }
 
-            "CREATE TABLE IF NOT EXISTS clientes (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                nombre VARCHAR(150) NOT NULL,
-                telefono VARCHAR(20) NOT NULL,
-                correo VARCHAR(100) DEFAULT NULL,
-                direccion TEXT DEFAULT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        $contenido = (string) file_get_contents($sqlFile);
+        // Eliminar comentarios de línea (-- ...) respetando saltos de línea
+        $sinComentarios = preg_replace('/--[^\r\n]*/', '', $contenido) ?? $contenido;
 
-            "CREATE TABLE IF NOT EXISTS presupuestos (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                folio VARCHAR(50) NOT NULL UNIQUE,
-                cliente_id INT NOT NULL,
-                fecha DATE NOT NULL,
-                validez_dias INT DEFAULT 15,
-                estado ENUM('pendiente', 'aprobado', 'rechazado', 'pagado') DEFAULT 'pendiente',
-                subtotal DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                impuesto DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                total DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                observaciones TEXT DEFAULT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        $bloques = explode(';', $sinComentarios);
+        $sentencias = [];
 
-            "CREATE TABLE IF NOT EXISTS productos (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                codigo VARCHAR(50) NOT NULL UNIQUE,
-                nombre VARCHAR(150) NOT NULL,
-                descripcion TEXT DEFAULT NULL,
-                tipo ENUM('producto', 'servicio') DEFAULT 'servicio',
-                unidad VARCHAR(30) DEFAULT 'Servicio',
-                precio DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                estado TINYINT(1) NOT NULL DEFAULT 1,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        foreach ($bloques as $bloque) {
+            $sql = trim($bloque);
+            if ($sql === '') {
+                continue;
+            }
+            // Solo ejecutar definiciones de tablas (omite CREATE DATABASE, USE y datos de ejemplo INSERT)
+            if (preg_match('/^CREATE\s+TABLE\b/i', $sql)) {
+                $sentencias[] = $sql;
+            }
+        }
 
-            "CREATE TABLE IF NOT EXISTS presupuesto_detalles (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                presupuesto_id INT NOT NULL,
-                producto_id INT DEFAULT NULL,
-                cantidad INT NOT NULL DEFAULT 1,
-                descripcion TEXT NOT NULL,
-                precio_unitario DECIMAL(10, 2) NOT NULL,
-                subtotal DECIMAL(10, 2) NOT NULL,
-                FOREIGN KEY (presupuesto_id) REFERENCES presupuestos(id) ON DELETE CASCADE,
-                FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE SET NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
-
-            "CREATE TABLE IF NOT EXISTS usuarios (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                nombre VARCHAR(150) NOT NULL,
-                usuario VARCHAR(150) NOT NULL UNIQUE,
-                password VARCHAR(255) NOT NULL,
-                rol ENUM('admin', 'vendedor') NOT NULL DEFAULT 'admin',
-                estado TINYINT(1) NOT NULL DEFAULT 1,
-                ultimo_login DATETIME DEFAULT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
-
-            "CREATE TABLE IF NOT EXISTS login_intentos (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                ip VARCHAR(45) NOT NULL,
-                usuario_intento VARCHAR(150) NOT NULL DEFAULT '',
-                motivo VARCHAR(50) NOT NULL DEFAULT 'credenciales',
-                exitoso TINYINT(1) NOT NULL DEFAULT 0,
-                user_agent VARCHAR(255) DEFAULT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                INDEX idx_login_ip_fecha (ip, created_at),
-                INDEX idx_login_usr_fecha (usuario_intento, created_at)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
-
-            "CREATE TABLE IF NOT EXISTS presupuesto_pagos (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                folio_recibo VARCHAR(50) NOT NULL UNIQUE,
-                presupuesto_id INT NOT NULL,
-                usuario_id INT DEFAULT NULL,
-                fecha_pago DATE NOT NULL,
-                monto DECIMAL(10, 2) NOT NULL,
-                periodicidad ENUM('semanal', 'quincenal', 'mensual') NOT NULL DEFAULT 'mensual',
-                metodo_pago VARCHAR(50) NOT NULL DEFAULT 'Efectivo',
-                referencia VARCHAR(100) DEFAULT NULL,
-                notas TEXT DEFAULT NULL,
-                saldo_anterior DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                saldo_restante DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (presupuesto_id) REFERENCES presupuestos(id) ON DELETE CASCADE,
-                FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
-                INDEX idx_pagos_presupuesto (presupuesto_id),
-                INDEX idx_pagos_fecha (fecha_pago)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
-        ];
+        return $sentencias;
     }
 
     /**

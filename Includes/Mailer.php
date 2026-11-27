@@ -44,43 +44,128 @@ class SoniaMailer
         $urlEsc = htmlspecialchars($urlValidacion, ENT_QUOTES, 'UTF-8');
         $correoEsc = htmlspecialchars($destinatario, ENT_QUOTES, 'UTF-8');
 
+        $anioActual = date('Y');
         $cuerpoHtml = <<<HTML
 <!doctype html>
 <html lang="es">
-  <body style="margin:0;padding:24px;background-color:#f4f6f9;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Confirma tu cuenta en Sonia</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#eef2f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#eef2f7;padding:36px 16px;">
       <tr>
-        <td style="background:#0d6efd;padding:22px 28px;color:#ffffff;">
-          <h1 style="margin:0;font-size:22px;font-weight:700;">Sonia</h1>
-          <p style="margin:4px 0 0;font-size:13px;opacity:0.9;">Software Escobedo &middot; Validación de Cuenta</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:28px;">
-          <h2 style="margin:0 0 12px;font-size:18px;color:#0f172a;">Confirma tu correo electrónico</h2>
-          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;">
-            Recibimos una solicitud para crear una nueva cuenta en <strong>Sonia</strong> asociada al correo
-            <strong>{$correoEsc}</strong>.
-          </p>
-          <p style="margin:0 0 22px;font-size:14px;line-height:1.6;">
-            Haz clic en el siguiente botón para validar tu cuenta y aprovisionar tu espacio de trabajo.
-            Por seguridad, este enlace caduca en <strong>{$minutosVigencia} minutos</strong>.
-          </p>
-          <p style="margin:0 0 24px;text-align:center;">
-            <a href="{$urlEsc}" style="display:inline-block;background:#0d6efd;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:8px;font-size:15px;">
-              Validar mi cuenta
-            </a>
-          </p>
-          <p style="margin:0 0 8px;font-size:12px;color:#64748b;">
-            Si el botón no funciona, copia y pega este enlace en tu navegador:
-          </p>
-          <p style="margin:0 0 18px;font-size:12px;word-break:break-all;color:#0d6efd;">
-            <a href="{$urlEsc}" style="color:#0d6efd;">{$urlEsc}</a>
-          </p>
-          <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;" />
-          <p style="margin:0;font-size:12px;color:#94a3b8;">
-            Si no solicitaste esta cuenta, puedes ignorar este mensaje. El enlace expirará automáticamente en {$minutosVigencia} minutos.
-          </p>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #dbe3ee;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
+            <!-- Encabezado con degradado ejecutivo -->
+            <tr>
+              <td style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#2563eb 100%);background-color:#1e3a8a;padding:34px 36px 30px;text-align:left;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td>
+                      <span style="display:inline-block;background-color:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);color:#e0ecff;font-size:11px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;padding:5px 12px;border-radius:999px;">
+                        Sonia &middot; Gestión de Presupuestos
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding-top:16px;">
+                      <h1 style="margin:0;font-size:26px;line-height:1.25;font-weight:700;color:#ffffff;">
+                        Activa tu espacio de trabajo
+                      </h1>
+                      <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#cbd5e1;">
+                        Un último paso para crear tu base de datos privada y comenzar a cotizar.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Cuerpo principal -->
+            <tr>
+              <td style="padding:32px 36px 24px;">
+                <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#334155;">
+                  Hola, recibimos tu solicitud para abrir una cuenta nueva en <strong style="color:#0f172a;">Sonia</strong>. Confirma tu dirección de correo haciendo clic en el botón de abajo:
+                </p>
+
+                <!-- Tarjeta resumen de cuenta y expiración -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 26px;">
+                  <tr>
+                    <td style="padding:16px 20px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                        <tr>
+                          <td style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.6px;font-weight:600;padding-bottom:4px;">
+                            Correo registrado
+                          </td>
+                          <td align="right" style="padding-bottom:4px;">
+                            <span style="display:inline-block;background-color:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;">
+                              Expira en {$minutosVigencia} min
+                            </span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colspan="2" style="font-size:15px;font-weight:700;color:#0f172a;word-break:break-all;">
+                            {$correoEsc}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Botón CTA -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+                  <tr>
+                    <td align="center">
+                      <a href="{$urlEsc}" style="display:inline-block;background-color:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 34px;border-radius:10px;letter-spacing:0.2px;box-shadow:0 6px 16px rgba(37,99,235,0.28);">
+                        Confirmar correo y activar cuenta &rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Beneficios breves -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e2e8f0;padding-top:20px;margin-bottom:22px;">
+                  <tr>
+                    <td style="font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.6px;padding-bottom:10px;">
+                      Al validar tu cuenta obtendrás:
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="font-size:13px;line-height:1.7;color:#475569;">
+                      &#10003;&nbsp; Base de datos privada y exclusiva para tu empresa<br />
+                      &#10003;&nbsp; Emisión de presupuestos profesionales en PDF con tu logotipo<br />
+                      &#10003;&nbsp; Control de clientes, catálogo de servicios y registro de abonos
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Enlace alternativo -->
+                <div style="background-color:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px 14px;">
+                  <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
+                    Si el botón no funciona, copia y pega este enlace en tu navegador:
+                  </p>
+                  <p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;">
+                    <a href="{$urlEsc}" style="color:#2563eb;text-decoration:underline;">{$urlEsc}</a>
+                  </p>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Pie de correo -->
+            <tr>
+              <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 36px;text-align:center;">
+                <p style="margin:0 0 4px;font-size:12px;color:#64748b;">
+                  Si no solicitaste esta cuenta, ignora este correo. El enlace caduca automáticamente en {$minutosVigencia} minutos.
+                </p>
+                <p style="margin:0;font-size:12px;font-weight:600;color:#94a3b8;">
+                  &copy; {$anioActual} Sonia &middot; Software Escobedo
+                </p>
+              </td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>
