@@ -1,6 +1,5 @@
 /vendor
 composer.lock
 intrucciones.txt
-Includes/mail_config.php
 Includes/pending_registrations.json
 Includes/mail_debug.log
