@@ -1,0 +1,438 @@
+<?php
+/**
+ * Archivo: PagoPresupuestoDAO.php
+ * Tipo: Data Access Object (DAO)
+ * Sistema: Sonia
+ * Desarrollador: Software Escobedo
+ *
+ * Descripción:
+ * Capa de acceso a datos transaccional para `presupuesto_pagos`.
+ * Registra abonos (semanales, quincenales o mensuales) exclusivamente sobre
+ * presupuestos en estado 'aprobado', calcula saldos exactos y actualiza
+ * automáticamente el estado del presupuesto a 'pagado' al liquidar el total.
+ */
+
+require_once __DIR__ . '/../DTO/PagoPresupuestoDTO.php';
+
+class PagoPresupuestoDAO
+{
+    /** @var mysqli Conexión activa a la base de datos */
+    private mysqli $db;
+
+    public function __construct(mysqli $conexion)
+    {
+        $this->db = $conexion;
+    }
+
+    /**
+     * Genera automáticamente el siguiente folio consecutivo de recibo del año actual
+     * con el formato REC-YYYY-NNN (ej. REC-2026-001).
+     */
+    public function generarSiguienteFolio(): string
+    {
+        $anio = date('Y');
+        $prefijo = "REC-{$anio}-";
+        $like = $prefijo . '%';
+
+        $sql = "SELECT folio_recibo FROM presupuesto_pagos WHERE folio_recibo LIKE ? ORDER BY id DESC LIMIT 50";
+        $stmt = $this->db->prepare($sql);
+        $maxNum = 0;
+
+        if ($stmt) {
+            $stmt->bind_param('s', $like);
+            $stmt->execute();
+            $res = $stmt->get_result();
+            while ($row = $res->fetch_assoc()) {
+                if (preg_match('/REC-' . $anio . '-(\d+)$/i', $row['folio_recibo'], $m)) {
+                    $num = (int) $m[1];
+                    if ($num > $maxNum) {
+                        $maxNum = $num;
+                    }
+                }
+            }
+            $stmt->close();
+        }
+
+        $siguiente = $maxNum + 1;
+        do {
+            $folio = sprintf('%s%03d', $prefijo, $siguiente);
+            $siguiente++;
+        } while ($this->existeFolio($folio));
+
+        return $folio;
+    }
+
+    /**
+     * Verifica si un folio de recibo ya existe.
+     */
+    public function existeFolio(string $folio): bool
+    {
+        $stmt = $this->db->prepare("SELECT id FROM presupuesto_pagos WHERE folio_recibo = ? LIMIT 1");
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('s', $folio);
+        $stmt->execute();
+        $existe = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+        return $existe;
+    }
+
+    /**
+     * Obtiene la suma total pagada de un presupuesto específico.
+     */
+    public function obtenerTotalPagado(int $presupuestoId): float
+    {
+        $stmt = $this->db->prepare("SELECT COALESCE(SUM(monto), 0) AS total_pagado FROM presupuesto_pagos WHERE presupuesto_id = ?");
+        if (!$stmt) {
+            return 0.00;
+        }
+        $stmt->bind_param('i', $presupuestoId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return round((float) ($row['total_pagado'] ?? 0), 2);
+    }
+
+    /**
+     * Lista los pagos de un presupuesto ordenados cronológicamente (o por ID).
+     *
+     * @param int    $presupuestoId
+     * @param string $orden 'ASC' o 'DESC'
+     * @return PagoPresupuestoDTO[]
+     */
+    public function listarPorPresupuesto(int $presupuestoId, string $orden = 'DESC'): array
+    {
+        $dir = strtoupper($orden) === 'ASC' ? 'ASC' : 'DESC';
+        $sql = "SELECT pg.*,
+                       p.folio AS presupuesto_folio,
+                       p.fecha AS presupuesto_fecha,
+                       p.subtotal AS presupuesto_subtotal,
+                       p.impuesto AS presupuesto_impuesto,
+                       p.total AS presupuesto_total,
+                       p.estado AS presupuesto_estado,
+                       c.id AS cliente_id,
+                       c.nombre AS cliente_nombre,
+                       c.telefono AS cliente_telefono,
+                       c.correo AS cliente_correo,
+                       c.direccion AS cliente_direccion,
+                       u.nombre AS usuario_nombre
+                FROM presupuesto_pagos pg
+                INNER JOIN presupuestos p ON p.id = pg.presupuesto_id
+                INNER JOIN clientes c ON c.id = p.cliente_id
+                LEFT JOIN usuarios u ON u.id = pg.usuario_id
+                WHERE pg.presupuesto_id = ?
+                ORDER BY pg.fecha_pago {$dir}, pg.id {$dir}";
+
+        $stmt = $this->db->prepare($sql);
+        if (!$stmt) {
+            return [];
+        }
+
+        $stmt->bind_param('i', $presupuestoId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+
+        $lista = [];
+        while ($row = $res->fetch_assoc()) {
+            $lista[] = PagoPresupuestoDTO::fromArray($row);
+        }
+
+        $stmt->close();
+        return $lista;
+    }
+
+    /**
+     * Lista todos los pagos asociados a los presupuestos de un cliente.
+     *
+     * @param int $clienteId
+     * @return PagoPresupuestoDTO[]
+     */
+    public function listarPorCliente(int $clienteId): array
+    {
+        $sql = "SELECT pg.*,
+                       p.folio AS presupuesto_folio,
+                       p.fecha AS presupuesto_fecha,
+                       p.subtotal AS presupuesto_subtotal,
+                       p.impuesto AS presupuesto_impuesto,
+                       p.total AS presupuesto_total,
+                       p.estado AS presupuesto_estado,
+                       c.id AS cliente_id,
+                       c.nombre AS cliente_nombre,
+                       c.telefono AS cliente_telefono,
+                       c.correo AS cliente_correo,
+                       c.direccion AS cliente_direccion,
+                       u.nombre AS usuario_nombre
+                FROM presupuesto_pagos pg
+                INNER JOIN presupuestos p ON p.id = pg.presupuesto_id
+                INNER JOIN clientes c ON c.id = p.cliente_id
+                LEFT JOIN usuarios u ON u.id = pg.usuario_id
+                WHERE p.cliente_id = ?
+                ORDER BY pg.fecha_pago DESC, pg.id DESC";
+
+        $stmt = $this->db->prepare($sql);
+        if (!$stmt) {
+            return [];
+        }
+
+        $stmt->bind_param('i', $clienteId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+
+        $lista = [];
+        while ($row = $res->fetch_assoc()) {
+            $lista[] = PagoPresupuestoDTO::fromArray($row);
+        }
+
+        $stmt->close();
+        return $lista;
+    }
+
+    /**
+     * Obtiene un pago específico con toda la información del presupuesto, cliente y usuario.
+     */
+    public function obtenerPorId(int $id): ?PagoPresupuestoDTO
+    {
+        $sql = "SELECT pg.*,
+                       p.folio AS presupuesto_folio,
+                       p.fecha AS presupuesto_fecha,
+                       p.subtotal AS presupuesto_subtotal,
+                       p.impuesto AS presupuesto_impuesto,
+                       p.total AS presupuesto_total,
+                       p.estado AS presupuesto_estado,
+                       c.id AS cliente_id,
+                       c.nombre AS cliente_nombre,
+                       c.telefono AS cliente_telefono,
+                       c.correo AS cliente_correo,
+                       c.direccion AS cliente_direccion,
+                       u.nombre AS usuario_nombre
+                FROM presupuesto_pagos pg
+                INNER JOIN presupuestos p ON p.id = pg.presupuesto_id
+                INNER JOIN clientes c ON c.id = p.cliente_id
+                LEFT JOIN usuarios u ON u.id = pg.usuario_id
+                WHERE pg.id = ?
+                LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+        if (!$stmt) {
+            return null;
+        }
+
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        return $row ? PagoPresupuestoDTO::fromArray($row) : null;
+    }
+
+    /**
+     * Registra un nuevo pago de forma transaccional (ACID):
+     * - Verifica que el presupuesto exista y tenga estado 'aprobado'.
+     * - Verifica que el monto sea positivo y no exceda el saldo pendiente.
+     * - Inserta el recibo con saldo_anterior y saldo_restante calculados.
+     * - Si saldo_restante <= 0.00, cambia automáticamente el presupuesto a estado 'pagado'.
+     *
+     * @return array<string, mixed>
+     */
+    public function registrarPago(
+        int $presupuestoId,
+        ?int $usuarioId,
+        string $fechaPago,
+        float $monto,
+        string $periodicidad,
+        string $metodoPago,
+        ?string $referencia,
+        ?string $notas
+    ): array {
+        $monto = round($monto, 2);
+        if ($monto <= 0) {
+            return ['ok' => false, 'mensaje' => 'El monto del pago debe ser mayor a $0.00.'];
+        }
+
+        $periodicidad = strtolower(trim($periodicidad));
+        if (!in_array($periodicidad, PagoPresupuestoDTO::PERIODICIDADES_VALIDAS, true)) {
+            return ['ok' => false, 'mensaje' => 'La periodicidad debe ser semanal, quincenal o mensual.'];
+        }
+
+        $this->db->begin_transaction();
+
+        try {
+            // Bloquear fila del presupuesto para evitar pagos concurrentes inconsistentes
+            $stmtPres = $this->db->prepare("SELECT id, folio, total, estado FROM presupuestos WHERE id = ? FOR UPDATE");
+            if (!$stmtPres) {
+                throw new RuntimeException('No se pudo consultar el presupuesto.');
+            }
+            $stmtPres->bind_param('i', $presupuestoId);
+            $stmtPres->execute();
+            $pres = $stmtPres->get_result()->fetch_assoc();
+            $stmtPres->close();
+
+            if (!$pres) {
+                $this->db->rollback();
+                return ['ok' => false, 'mensaje' => 'El presupuesto seleccionado no existe.'];
+            }
+
+            if (strtolower((string) $pres['estado']) !== 'aprobado') {
+                $this->db->rollback();
+                $estadoActual = ucfirst(strtolower((string) $pres['estado']));
+                return [
+                    'ok' => false,
+                    'mensaje' => "Solo se pueden registrar pagos en presupuestos con estado \"Aprobado\". Estado actual: {$estadoActual}.",
+                ];
+            }
+
+            $totalPresupuesto = round((float) $pres['total'], 2);
+            $totalPagadoPrevio = $this->obtenerTotalPagado($presupuestoId);
+            $saldoAnterior = round(max(0.00, $totalPresupuesto - $totalPagadoPrevio), 2);
+
+            if ($saldoAnterior <= 0.00) {
+                $this->db->rollback();
+                return ['ok' => false, 'mensaje' => 'Este presupuesto ya se encuentra liquidado en su totalidad.'];
+            }
+
+            if ($monto > $saldoAnterior + 0.001) {
+                $this->db->rollback();
+                return [
+                    'ok' => false,
+                    'mensaje' => 'El monto del pago ($' . number_format($monto, 2) . ') excede el saldo restante ($' . number_format($saldoAnterior, 2) . ').',
+                ];
+            }
+
+            $saldoRestante = round(max(0.00, $saldoAnterior - $monto), 2);
+            $folioRecibo = $this->generarSiguienteFolio();
+
+            $sqlIns = "INSERT INTO presupuesto_pagos
+                        (folio_recibo, presupuesto_id, usuario_id, fecha_pago, monto, periodicidad, metodo_pago, referencia, notas, saldo_anterior, saldo_restante)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+            $stmtIns = $this->db->prepare($sqlIns);
+            if (!$stmtIns) {
+                throw new RuntimeException('No se pudo preparar el registro del pago.');
+            }
+
+            $metodoClean = trim($metodoPago) !== '' ? trim($metodoPago) : 'Efectivo';
+            $refClean = $referencia !== null && trim($referencia) !== '' ? trim($referencia) : null;
+            $notasClean = $notas !== null && trim($notas) !== '' ? trim($notas) : null;
+
+            $stmtIns->bind_param(
+                'siisdssssdd',
+                $folioRecibo,
+                $presupuestoId,
+                $usuarioId,
+                $fechaPago,
+                $monto,
+                $periodicidad,
+                $metodoClean,
+                $refClean,
+                $notasClean,
+                $saldoAnterior,
+                $saldoRestante
+            );
+
+            if (!$stmtIns->execute()) {
+                $stmtIns->close();
+                throw new RuntimeException('Error al guardar el pago en la base de datos.');
+            }
+
+            $pagoId = (int) $this->db->insert_id;
+            $stmtIns->close();
+
+            $liquidado = $saldoRestante <= 0.00;
+            $nuevoEstado = $liquidado ? 'pagado' : 'aprobado';
+
+            if ($liquidado) {
+                $stmtUpd = $this->db->prepare("UPDATE presupuestos SET estado = 'pagado' WHERE id = ?");
+                if (!$stmtUpd) {
+                    throw new RuntimeException('Error preparando actualización de estado del presupuesto.');
+                }
+                $stmtUpd->bind_param('i', $presupuestoId);
+                if (!$stmtUpd->execute()) {
+                    $stmtUpd->close();
+                    throw new RuntimeException('No se pudo actualizar el estado del presupuesto a Pagado.');
+                }
+                $stmtUpd->close();
+            }
+
+            $this->db->commit();
+
+            return [
+                'ok' => true,
+                'id' => $pagoId,
+                'folio_recibo' => $folioRecibo,
+                'presupuesto_folio' => $pres['folio'],
+                'saldo_anterior' => $saldoAnterior,
+                'saldo_restante' => $saldoRestante,
+                'liquidado' => $liquidado,
+                'nuevo_estado' => $nuevoEstado,
+                'mensaje' => $liquidado
+                    ? "Pago {$folioRecibo} registrado. ¡El presupuesto {$pres['folio']} ha sido liquidado y marcado como PAGADO!"
+                    : "Pago {$folioRecibo} registrado correctamente. Saldo restante: $" . number_format($saldoRestante, 2) . '.',
+            ];
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            error_log('Error PagoPresupuestoDAO::registrarPago - ' . $e->getMessage());
+            return ['ok' => false, 'mensaje' => 'Error interno al registrar el pago.'];
+        }
+    }
+
+    /**
+     * Elimina un pago registrado de forma transaccional y recalcula el estado del presupuesto
+     * (si estaba en 'pagado' y ahora queda saldo pendiente, regresa automáticamente a 'aprobado').
+     */
+    public function eliminarPago(int $pagoId): array
+    {
+        $this->db->begin_transaction();
+
+        try {
+            $stmtSel = $this->db->prepare("SELECT id, folio_recibo, presupuesto_id FROM presupuesto_pagos WHERE id = ? FOR UPDATE");
+            if (!$stmtSel) {
+                throw new RuntimeException('Error consultando pago.');
+            }
+            $stmtSel->bind_param('i', $pagoId);
+            $stmtSel->execute();
+            $pago = $stmtSel->get_result()->fetch_assoc();
+            $stmtSel->close();
+
+            if (!$pago) {
+                $this->db->rollback();
+                return ['ok' => false, 'mensaje' => 'El pago seleccionado no existe.'];
+            }
+
+            $presupuestoId = (int) $pago['presupuesto_id'];
+
+            $stmtDel = $this->db->prepare("DELETE FROM presupuesto_pagos WHERE id = ?");
+            $stmtDel->bind_param('i', $pagoId);
+            $stmtDel->execute();
+            $stmtDel->close();
+
+            // Verificar estado del presupuesto tras eliminar el pago
+            $stmtPres = $this->db->prepare("SELECT total, estado FROM presupuestos WHERE id = ? FOR UPDATE");
+            $stmtPres->bind_param('i', $presupuestoId);
+            $stmtPres->execute();
+            $pres = $stmtPres->get_result()->fetch_assoc();
+            $stmtPres->close();
+
+            if ($pres && strtolower((string) $pres['estado']) === 'pagado') {
+                $pagadoActual = $this->obtenerTotalPagado($presupuestoId);
+                if ($pagadoActual < round((float) $pres['total'], 2) - 0.001) {
+                    $stmtUpd = $this->db->prepare("UPDATE presupuestos SET estado = 'aprobado' WHERE id = ?");
+                    $stmtUpd->bind_param('i', $presupuestoId);
+                    $stmtUpd->execute();
+                    $stmtUpd->close();
+                }
+            }
+
+            $this->db->commit();
+            return [
+                'ok' => true,
+                'mensaje' => "Pago {$pago['folio_recibo']} eliminado correctamente.",
+            ];
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            error_log('Error PagoPresupuestoDAO::eliminarPago - ' . $e->getMessage());
+            return ['ok' => false, 'mensaje' => 'No fue posible eliminar el pago.'];
+        }
+    }
+}
+

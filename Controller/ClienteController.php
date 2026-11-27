@@ -12,12 +12,20 @@
  */
 
 require_once __DIR__ . '/../DAO/ClienteDAO.php';
+require_once __DIR__ . '/../DAO/PresupuestoDAO.php';
+require_once __DIR__ . '/../DAO/PagoPresupuestoDAO.php';
 require_once __DIR__ . '/../DTO/ClienteDTO.php';
 
 class ClienteController
 {
     /** @var ClienteDAO Objeto de acceso a datos de clientes */
     private ClienteDAO $clienteDAO;
+
+    /** @var PresupuestoDAO Acceso a datos de presupuestos */
+    private PresupuestoDAO $presupuestoDAO;
+
+    /** @var PagoPresupuestoDAO Acceso a datos de pagos */
+    private PagoPresupuestoDAO $pagoDAO;
 
     /**
      * Constructor de ClienteController.
@@ -27,6 +35,8 @@ class ClienteController
     public function __construct(mysqli $conexion)
     {
         $this->clienteDAO = new ClienteDAO($conexion);
+        $this->presupuestoDAO = new PresupuestoDAO($conexion);
+        $this->pagoDAO = new PagoPresupuestoDAO($conexion);
     }
 
     /**
@@ -71,6 +81,74 @@ class ClienteController
         return [
             'ok' => true,
             'data' => $cliente->toArray(),
+        ];
+    }
+
+    /**
+     * Obtiene el perfil completo de un cliente: datos generales, resumen financiero,
+     * lista de sus presupuestos (con saldos) e historial completo de pagos/recibos.
+     *
+     * @param int $id ID del cliente
+     * @return array<string, mixed>
+     */
+    public function perfil(int $id): array
+    {
+        if ($id <= 0) {
+            return ['ok' => false, 'mensaje' => 'ID de cliente inválido.'];
+        }
+
+        $cliente = $this->clienteDAO->obtenerPorId($id);
+        if (!$cliente) {
+            return ['ok' => false, 'mensaje' => 'El cliente solicitado no existe.'];
+        }
+
+        $presupuestos = $this->presupuestoDAO->listar(null, null, null, $id);
+        $pagos = $this->pagoDAO->listarPorCliente($id);
+
+        $presupuestosArr = [];
+        $montoCotizado = 0.00;
+        $montoAprobadoPagado = 0.00;
+        $saldoPendiente = 0.00;
+        $cantAprobados = 0;
+        $cantPagados = 0;
+
+        foreach ($presupuestos as $p) {
+            $arr = $p->toArray();
+            $presupuestosArr[] = $arr;
+            $montoCotizado += $p->getTotal();
+
+            if ($p->getEstado() === 'aprobado') {
+                $cantAprobados++;
+                $montoAprobadoPagado += $p->getTotal();
+                $saldoPendiente += $p->getSaldoRestante();
+            } elseif ($p->getEstado() === 'pagado') {
+                $cantPagados++;
+                $montoAprobadoPagado += $p->getTotal();
+            }
+        }
+
+        $totalPagado = 0.00;
+        $pagosArr = [];
+        foreach ($pagos as $pg) {
+            $totalPagado += $pg->getMonto();
+            $pagosArr[] = $pg->toArray();
+        }
+
+        return [
+            'ok' => true,
+            'cliente' => $cliente->toArray(),
+            'resumen' => [
+                'total_presupuestos' => count($presupuestosArr),
+                'cant_aprobados' => $cantAprobados,
+                'cant_pagados' => $cantPagados,
+                'monto_cotizado' => round($montoCotizado, 2),
+                'monto_aprobado_pagado' => round($montoAprobadoPagado, 2),
+                'total_pagado' => round($totalPagado, 2),
+                'saldo_pendiente' => round($saldoPendiente, 2),
+                'total_pagos' => count($pagosArr),
+            ],
+            'presupuestos' => $presupuestosArr,
+            'pagos' => $pagosArr,
         ];
     }
 
@@ -190,6 +268,7 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
     $respuesta = match ($accion) {
         'listar' => $controller->listar($payload),
         'obtener' => $controller->obtener((int) ($payload['id'] ?? 0)),
+        'perfil' => $controller->perfil((int) ($payload['id'] ?? 0)),
         'crear' => $controller->crear($payload),
         'actualizar' => $controller->actualizar($payload),
         'eliminar' => $controller->eliminar((int) ($payload['id'] ?? 0)),

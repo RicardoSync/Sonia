@@ -1,14 +1,14 @@
 <?php
 /**
  * Archivo: login.php
- * Tipo: View Pública (Inicio de Sesión Protegido contra Bots y Fuerza Bruta)
+ * Tipo: View Pública (Inicio de Sesión Minimalista Protegido contra Bots y Fuerza Bruta)
  * Sistema: Sonia
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Pantalla de acceso oficial a Sonia basada en AdminLTE 4 (`/dist/examples/login-v2.html`).
+ * Pantalla de acceso minimalista y sencilla para Sonia.
  * Si el usuario ya cuenta con sesión activa lo redirige al Tablero General.
- * Inicializa token CSRF, marca de tiempo `login_form_ts` y campos señuelo Honeypot
+ * Conserva token CSRF, marca de tiempo `login_form_ts` y campos señuelo Honeypot
  * invisibles para humanos que neutralizan bots automatizados y ataques de fuerza bruta.
  */
 
@@ -69,99 +69,155 @@ $_SESSION['login_form_ts'] = microtime(true);
         opacity: 0 !important;
         pointer-events: none !important;
       }
-      .login-logo-img {
-        max-height: 62px;
+
+      body.sonia-login-body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        background-color: var(--bs-tertiary-bg);
+      }
+
+      .sonia-login-wrap {
+        width: 100%;
+        max-width: 370px;
+      }
+
+      .sonia-login-card {
+        background-color: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color);
+        border-radius: 14px;
+        padding: 2rem 1.85rem 1.75rem;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+      }
+
+      .sonia-login-logo {
+        height: 44px;
         width: auto;
+      }
+
+      .sonia-login-card .form-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+      }
+
+      .sonia-login-card .form-control {
+        padding: 0.625rem 0.85rem;
+        border-radius: 8px;
+      }
+
+      .sonia-pass-wrap {
+        position: relative;
+      }
+
+      .sonia-pass-wrap .form-control {
+        padding-right: 2.6rem;
+      }
+
+      .sonia-pass-toggle {
+        position: absolute;
+        top: 50%;
+        right: 0.45rem;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: var(--bs-secondary-color);
+        padding: 0.25rem 0.45rem;
+        line-height: 1;
+        border-radius: 6px;
+      }
+
+      .sonia-pass-toggle:hover {
+        color: var(--bs-body-color);
+      }
+
+      .sonia-login-btn {
+        padding: 0.65rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
       }
     </style>
   </head>
   <body
-    class="login-page bg-body-secondary"
+    class="sonia-login-body"
     data-base-url="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>"
   >
-    <main class="login-box">
-      <div class="card card-outline card-primary shadow">
-        <div class="card-header text-center py-3">
+    <main class="sonia-login-wrap">
+      <div class="sonia-login-card">
+        <div class="text-center mb-4">
           <img
             src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
             alt="Sonia"
-            class="login-logo-img mb-2"
+            class="sonia-login-logo mb-2"
           />
-          <h1 class="h3 mb-0 fw-bold">Sonia</h1>
-          <small class="text-secondary">Gestión de Presupuestos</small>
+          <h1 class="h4 fw-bold mb-1">Sonia</h1>
+          <p class="text-secondary small mb-0">Ingresa tus credenciales para continuar</p>
         </div>
 
-        <div class="card-body login-card-body">
-          <p class="login-box-msg text-secondary mb-3">Inicia sesión para continuar</p>
+        <div id="alertaLogin" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
-          <div id="alertaLogin" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+        <form id="formLoginSonia" method="post" autocomplete="off" novalidate>
+          <input
+            type="hidden"
+            name="csrf_token"
+            id="loginCsrfToken"
+            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+          />
 
-          <form id="formLoginSonia" method="post" autocomplete="off" novalidate>
+          <!-- Campos Trampa Honeypot (NO rellenar; ocultos para usuarios reales) -->
+          <div class="sonia-hp-trap" aria-hidden="true">
+            <label for="hpWebsiteUrl">Sitio web corporativo</label>
             <input
-              type="hidden"
-              name="csrf_token"
-              id="loginCsrfToken"
-              value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+              type="text"
+              id="hpWebsiteUrl"
+              name="website_url"
+              value=""
+              tabindex="-1"
+              autocomplete="off"
             />
+            <label for="hpCorreoRespaldo">Correo secundario</label>
+            <input
+              type="email"
+              id="hpCorreoRespaldo"
+              name="correo_respaldo"
+              value=""
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
 
-            <!-- Campos Trampa Honeypot (NO rellenar; ocultos para usuarios reales) -->
-            <div class="sonia-hp-trap" aria-hidden="true">
-              <label for="hpWebsiteUrl">Sitio web corporativo</label>
+          <div class="mb-3">
+            <label for="loginUsuario" class="form-label">Usuario</label>
+            <input
+              id="loginUsuario"
+              name="usuario"
+              type="text"
+              class="form-control"
+              placeholder="Tu usuario"
+              maxlength="60"
+              autocomplete="username"
+              required
+              autofocus
+            />
+          </div>
+
+          <div class="mb-4">
+            <label for="loginPassword" class="form-label">Contraseña</label>
+            <div class="sonia-pass-wrap">
               <input
-                type="text"
-                id="hpWebsiteUrl"
-                name="website_url"
-                value=""
-                tabindex="-1"
-                autocomplete="off"
+                id="loginPassword"
+                name="password"
+                type="password"
+                class="form-control"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                required
               />
-              <label for="hpCorreoRespaldo">Correo secundario</label>
-              <input
-                type="email"
-                id="hpCorreoRespaldo"
-                name="correo_respaldo"
-                value=""
-                tabindex="-1"
-                autocomplete="off"
-              />
-            </div>
-
-            <div class="input-group mb-3">
-              <div class="form-floating">
-                <input
-                  id="loginUsuario"
-                  name="usuario"
-                  type="text"
-                  class="form-control"
-                  placeholder="Usuario"
-                  maxlength="60"
-                  autocomplete="username"
-                  required
-                  autofocus
-                />
-                <label for="loginUsuario">Usuario</label>
-              </div>
-              <span class="input-group-text">
-                <i class="bi bi-person-fill"></i>
-              </span>
-            </div>
-
-            <div class="input-group mb-3">
-              <div class="form-floating">
-                <input
-                  id="loginPassword"
-                  name="password"
-                  type="password"
-                  class="form-control"
-                  placeholder="Contraseña"
-                  autocomplete="current-password"
-                  required
-                />
-                <label for="loginPassword">Contraseña</label>
-              </div>
               <button
                 type="button"
-                class="input-group-text btn btn-outline-secondary"
+                class="sonia-pass-toggle"
                 id="btnTogglePassword"
                 aria-label="Mostrar u ocultar contraseña"
                 title="Mostrar u ocultar contraseña"
@@ -169,29 +225,25 @@ $_SESSION['login_form_ts'] = microtime(true);
                 <i class="bi bi-eye" id="iconoTogglePassword"></i>
               </button>
             </div>
-
-            <div class="d-grid mt-3">
-              <button type="submit" class="btn btn-primary py-2 fw-semibold" id="btnIngresarLogin">
-                <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión
-              </button>
-            </div>
-          </form>
-
-          <hr class="my-3" />
-          <div class="text-center small text-secondary">
-            <i class="bi bi-shield-lock-fill text-primary me-1"></i>Acceso protegido<br />
-            Desarrollado por <strong>Software Escobedo</strong>
           </div>
-        </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary sonia-login-btn" id="btnIngresarLogin">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión
+            </button>
+          </div>
+        </form>
       </div>
+
+      <p class="text-center text-secondary small mt-3 mb-0">
+        Sonia &middot; Software Escobedo
+      </p>
     </main>
 
     <script
       src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"
       crossorigin="anonymous"
     ></script>
-    <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/dist/js/adminlte.min.js"></script>
     <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/modulos/auth/login.js"></script>
   </body>
 </html>
-

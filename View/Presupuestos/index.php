@@ -164,6 +164,7 @@ require_once __DIR__ . '/../Layouts/sidebar.php';
 require_once __DIR__ . '/modal_crear.php';
 require_once __DIR__ . '/modal_editar.php';
 require_once __DIR__ . '/modal_ver.php';
+require_once __DIR__ . '/../Clientes/modal_pago.php';
 require_once __DIR__ . '/../Layouts/footer.php';
 ?>
 

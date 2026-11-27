@@ -95,7 +95,7 @@ require_once __DIR__ . '/../Layouts/sidebar.php';
                   <th>Dirección</th>
                   <th>Presupuestos</th>
                   <th>Fecha Alta</th>
-                  <th class="text-center" style="width: 130px;">Acciones</th>
+                  <th class="text-center" style="width: 175px;">Acciones</th>
                 </tr>
               </thead>
               <tbody></tbody>

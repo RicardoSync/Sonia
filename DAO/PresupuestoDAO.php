@@ -51,9 +51,16 @@ class PresupuestoDAO
         $sql = "SELECT p.id, p.folio, p.cliente_id, p.fecha, p.validez_dias, p.estado,
                        p.subtotal, p.impuesto, p.total, p.observaciones, p.created_at,
                        c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
-                       c.correo AS cliente_correo, c.direccion AS cliente_direccion
+                       c.correo AS cliente_correo, c.direccion AS cliente_direccion,
+                       COALESCE(pg.total_pagado, 0) AS total_pagado,
+                       COALESCE(pg.cantidad_pagos, 0) AS cantidad_pagos
                 FROM presupuestos p
                 INNER JOIN clientes c ON c.id = p.cliente_id
+                LEFT JOIN (
+                    SELECT presupuesto_id, SUM(monto) AS total_pagado, COUNT(*) AS cantidad_pagos
+                    FROM presupuesto_pagos
+                    GROUP BY presupuesto_id
+                ) pg ON pg.presupuesto_id = p.id
                 WHERE 1=1";
 
         $types = '';
@@ -124,9 +131,16 @@ class PresupuestoDAO
         $sql = "SELECT p.id, p.folio, p.cliente_id, p.fecha, p.validez_dias, p.estado,
                        p.subtotal, p.impuesto, p.total, p.observaciones, p.created_at,
                        c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
-                       c.correo AS cliente_correo, c.direccion AS cliente_direccion
+                       c.correo AS cliente_correo, c.direccion AS cliente_direccion,
+                       COALESCE(pg.total_pagado, 0) AS total_pagado,
+                       COALESCE(pg.cantidad_pagos, 0) AS cantidad_pagos
                 FROM presupuestos p
                 INNER JOIN clientes c ON c.id = p.cliente_id
+                LEFT JOIN (
+                    SELECT presupuesto_id, SUM(monto) AS total_pagado, COUNT(*) AS cantidad_pagos
+                    FROM presupuesto_pagos
+                    GROUP BY presupuesto_id
+                ) pg ON pg.presupuesto_id = p.id
                 WHERE p.id = ?
                 LIMIT 1";
 
@@ -164,7 +178,9 @@ class PresupuestoDAO
                 'telefono' => $row['cliente_telefono'] ?? '',
                 'correo' => $row['cliente_correo'] ?? '',
                 'direccion' => $row['cliente_direccion'] ?? '',
-            ]
+            ],
+            (float) ($row['total_pagado'] ?? 0),
+            (int) ($row['cantidad_pagos'] ?? 0)
         );
 
         return $dto;

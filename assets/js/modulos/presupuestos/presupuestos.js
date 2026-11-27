@@ -16,18 +16,23 @@
   'use strict';
 
   const ENDPOINT = SoniaApp.apiUrl('PresupuestoController.php');
+  const ENDPOINT_PAGOS = SoniaApp.apiUrl('PagoPresupuestoController.php');
   let tabla = null;
   let catalogoProductos = [];
   let catalogoClientes = [];
+  let presupuestosCache = [];
+  let presupuestoActivoPago = null;
 
   document.addEventListener('DOMContentLoaded', async () => {
     const modalCrearEl = document.getElementById('modalCrearPresupuesto');
     const modalEditarEl = document.getElementById('modalEditarPresupuesto');
     const modalVerEl = document.getElementById('modalVerPresupuesto');
+    const modalPagoEl = document.getElementById('modalRegistrarPago');
 
     const modalCrear = modalCrearEl ? new bootstrap.Modal(modalCrearEl) : null;
     const modalEditar = modalEditarEl ? new bootstrap.Modal(modalEditarEl) : null;
     const modalVer = modalVerEl ? new bootstrap.Modal(modalVerEl) : null;
+    const modalPago = modalPagoEl ? new bootstrap.Modal(modalPagoEl) : null;
 
     // Leer parámetros iniciales de URL (ej. ?estado=pendiente o ?nuevo=1)
     const query = new URLSearchParams(window.location.search);
@@ -88,6 +93,12 @@
     // Delegación de eventos en la tabla de presupuestos
     const tbody = document.querySelector('#tablaPresupuestos tbody');
     tbody?.addEventListener('click', async (e) => {
+      const btnPagar = e.target.closest('.btn-pagar-pres');
+      if (btnPagar) {
+        abrirModalPagoPres(Number.parseInt(btnPagar.dataset.id || '0', 10), modalPago);
+        return;
+      }
+
       const btnVer = e.target.closest('.btn-ver-pres');
       if (btnVer) {
         await abrirModalVer(btnVer.dataset.id, modalVer);
@@ -131,6 +142,23 @@
       const selectEstado = e.target.closest('.select-estado-rapido');
       if (!selectEstado) return;
       await cambiarEstadoRapido(selectEstado.dataset.id, selectEstado.value);
+    });
+
+    // Eventos del modal de pagos
+    document.getElementById('btnLiquidarTotalPago')?.addEventListener('click', () => {
+      if (!presupuestoActivoPago) return;
+      const inputMonto = document.getElementById('pagoMonto');
+      if (inputMonto) {
+        inputMonto.value = Number(presupuestoActivoPago.saldo_restante || 0).toFixed(2);
+        actualizarPreviewSaldoPres();
+      }
+    });
+
+    document.getElementById('pagoMonto')?.addEventListener('input', actualizarPreviewSaldoPres);
+
+    document.getElementById('formRegistrarPago')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await registrarPagoPres(modalPago);
     });
   });
 
@@ -213,9 +241,16 @@
           render: (row) => {
             const urlPdfInline = `${ENDPOINT}?accion=pdf&id=${encodeURIComponent(row.id)}`;
             const urlPdfDownload = `${ENDPOINT}?accion=pdf&id=${encodeURIComponent(row.id)}&descargar=1`;
+            const puedePagar = String(row.estado).toLowerCase() === 'aprobado' && Number(row.saldo_restante || 0) > 0;
+            const btnPagar = puedePagar
+              ? `<button type="button" class="btn btn-success btn-pagar-pres" data-id="${row.id}" title="Registrar pago">
+                   <i class="bi bi-cash-coin"></i>
+                 </button>`
+              : '';
 
             return `
               <div class="btn-group btn-group-sm" role="group">
+                ${btnPagar}
                 <button type="button" class="btn btn-outline-info btn-ver-pres" data-id="${row.id}" title="Ver detalle">
                   <i class="bi bi-eye"></i>
                 </button>
@@ -255,9 +290,11 @@
 
       if (!json.ok) return;
 
+      presupuestosCache = json.data || [];
+
       if (tabla) {
         tabla.clear();
-        tabla.rows.add(json.data || []);
+        tabla.rows.add(presupuestosCache);
         tabla.draw();
       }
 
@@ -766,6 +803,105 @@
       await cargarPresupuestos();
     } catch {
       SoniaApp.alertaError('No se pudo eliminar el presupuesto.');
+    }
+  }
+
+  function abrirModalPagoPres(presupuestoId, modalPago) {
+    const pres = presupuestosCache.find((p) => Number(p.id) === Number(presupuestoId));
+    if (!pres) {
+      SoniaApp.alertaError('Presupuesto no encontrado.');
+      return;
+    }
+
+    const form = document.getElementById('formRegistrarPago');
+    form?.reset();
+    document.getElementById('wrapSelectorPresupuestoPago')?.classList.add('d-none');
+
+    presupuestoActivoPago = pres;
+    const total = Number(pres.total || 0);
+    const pagado = Number(pres.total_pagado || 0);
+    const restante = Number(pres.saldo_restante || 0);
+
+    document.getElementById('pagoPresupuestoId').value = pres.id;
+    document.getElementById('pagoInfoFolio').textContent = `${pres.folio} · ${pres.cliente_nombre || ''}`;
+    document.getElementById('pagoInfoTotal').textContent = SoniaApp.moneda(total);
+    document.getElementById('pagoInfoPagado').textContent = SoniaApp.moneda(pagado);
+    document.getElementById('pagoInfoRestante').textContent = SoniaApp.moneda(restante);
+    document.getElementById('pagoFecha').value = SoniaApp.hoyISO();
+    document.getElementById('pagoPeriodicidad').value = 'mensual';
+    document.getElementById('pagoMetodo').value = 'Efectivo';
+
+    const inputMonto = document.getElementById('pagoMonto');
+    if (inputMonto) {
+      inputMonto.max = restante.toFixed(2);
+      inputMonto.value = restante.toFixed(2);
+    }
+
+    actualizarPreviewSaldoPres();
+    modalPago?.show();
+  }
+
+  function actualizarPreviewSaldoPres() {
+    if (!presupuestoActivoPago) return;
+    const restanteActual = Number(presupuestoActivoPago.saldo_restante || 0);
+    const monto = Math.max(0, Number.parseFloat(document.getElementById('pagoMonto')?.value || '0') || 0);
+    const despues = Math.max(0, Math.round((restanteActual - monto) * 100) / 100);
+
+    const elSaldo = document.getElementById('pagoSaldoDespues');
+    const elAviso = document.getElementById('pagoAvisoLiquidacion');
+
+    if (elSaldo) {
+      elSaldo.textContent = SoniaApp.moneda(despues);
+      elSaldo.className = despues <= 0 && monto > 0 ? 'fs-6 text-success' : 'fs-6 text-body';
+    }
+    if (elAviso) {
+      if (monto > 0 && despues <= 0 && monto <= restanteActual + 0.001) {
+        elAviso.classList.remove('d-none');
+      } else {
+        elAviso.classList.add('d-none');
+      }
+    }
+  }
+
+  async function registrarPagoPres(modalPago) {
+    const form = document.getElementById('formRegistrarPago');
+    const btnGuardar = document.getElementById('btnGuardarPago');
+    const fd = new FormData(form);
+    fd.append('accion', 'registrar');
+
+    if (btnGuardar) btnGuardar.disabled = true;
+
+    try {
+      const resp = await fetch(ENDPOINT_PAGOS, { method: 'POST', body: fd });
+      const json = await resp.json();
+
+      if (!json.ok) {
+        SoniaApp.alertaError(json.mensaje);
+        return;
+      }
+
+      modalPago?.hide();
+      await cargarPresupuestos();
+
+      if (json.id && globalThis.Swal) {
+        const res = await Swal.fire({
+          icon: 'success',
+          title: json.liquidado ? '¡Presupuesto Liquidado!' : '¡Pago Registrado!',
+          text: json.mensaje,
+          showCancelButton: true,
+          confirmButtonText: '<i class="bi bi-file-earmark-pdf me-1"></i>Ver Comprobante PDF',
+          cancelButtonText: 'Cerrar',
+        });
+        if (res.isConfirmed) {
+          window.open(`${ENDPOINT_PAGOS}?accion=pdf&id=${encodeURIComponent(json.id)}`, '_blank');
+        }
+      } else {
+        SoniaApp.toast('success', json.mensaje);
+      }
+    } catch {
+      SoniaApp.alertaError('Error de conexión al registrar el pago.');
+    } finally {
+      if (btnGuardar) btnGuardar.disabled = false;
     }
   }
 })();

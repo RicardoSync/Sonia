@@ -90,6 +90,27 @@ CREATE TABLE IF NOT EXISTS login_intentos (
     INDEX idx_login_usr_fecha (usuario_intento, created_at)
 );
 
+-- 8. Tabla de Pagos y Abonos de Presupuestos (Semanal, Quincenal, Mensual)
+CREATE TABLE IF NOT EXISTS presupuesto_pagos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    folio_recibo VARCHAR(50) NOT NULL UNIQUE, -- Ej: REC-2026-001
+    presupuesto_id INT NOT NULL,
+    usuario_id INT DEFAULT NULL,
+    fecha_pago DATE NOT NULL,
+    monto DECIMAL(10, 2) NOT NULL,
+    periodicidad ENUM('semanal', 'quincenal', 'mensual') NOT NULL DEFAULT 'mensual',
+    metodo_pago VARCHAR(50) NOT NULL DEFAULT 'Efectivo',
+    referencia VARCHAR(100) DEFAULT NULL,
+    notas TEXT DEFAULT NULL,
+    saldo_anterior DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    saldo_restante DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (presupuesto_id) REFERENCES presupuestos(id) ON DELETE CASCADE,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+    INDEX idx_pagos_presupuesto (presupuesto_id),
+    INDEX idx_pagos_fecha (fecha_pago)
+);
+
 -- -------------------------------------------------------------
 -- Datos de ejemplo iniciales para probar tu MVP hoy
 -- -------------------------------------------------------------

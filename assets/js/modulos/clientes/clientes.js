@@ -121,7 +121,14 @@
         { data: 'id' },
         {
           data: 'nombre',
-          render: (val) => `<span class="fw-semibold">${SoniaApp.escapeHtml(val)}</span>`,
+          render: (val, type, row) => `
+            <a
+              href="${SoniaApp.baseUrl}/View/Clientes/perfil.php?id=${encodeURIComponent(row.id)}"
+              class="fw-semibold text-decoration-none"
+              title="Abrir perfil del cliente"
+            >
+              ${SoniaApp.escapeHtml(val)}
+            </a>`,
         },
         {
           data: 'telefono',
@@ -151,6 +158,13 @@
           className: 'text-center',
           render: (row) => `
             <div class="btn-group btn-group-sm" role="group">
+              <a
+                href="${SoniaApp.baseUrl}/View/Clientes/perfil.php?id=${encodeURIComponent(row.id)}"
+                class="btn btn-outline-primary"
+                title="Ver perfil, presupuestos y pagos"
+              >
+                <i class="bi bi-person-vcard"></i> Perfil
+              </a>
               <button
                 type="button"
                 class="btn btn-outline-warning btn-editar-cliente"

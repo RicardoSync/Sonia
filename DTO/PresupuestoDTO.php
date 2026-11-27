@@ -57,6 +57,12 @@ class PresupuestoDTO
     /** @var array<string, mixed> Datos informativos del cliente (provenientes de JOIN) */
     private array $clienteInfo;
 
+    /** @var float Suma de pagos aplicados al presupuesto */
+    private float $totalPagado;
+
+    /** @var int Cantidad de recibos/pagos registrados */
+    private int $cantidadPagos;
+
     /**
      * Constructor de PresupuestoDTO.
      *
@@ -73,6 +79,8 @@ class PresupuestoDTO
      * @param string|null             $createdAt     Timestamp de alta
      * @param PresupuestoDetalleDTO[] $detalles      Arreglo de objetos detalle
      * @param array<string, mixed>    $clienteInfo   Información de lectura del cliente
+     * @param float                   $totalPagado   Total pagado acumulado
+     * @param int                     $cantidadPagos Cantidad de pagos registrados
      */
     public function __construct(
         ?int $id = null,
@@ -87,7 +95,9 @@ class PresupuestoDTO
         ?string $observaciones = null,
         ?string $createdAt = null,
         array $detalles = [],
-        array $clienteInfo = []
+        array $clienteInfo = [],
+        float $totalPagado = 0.00,
+        int $cantidadPagos = 0
     ) {
         $this->id = $id;
         $this->folio = strtoupper(trim($folio));
@@ -103,6 +113,8 @@ class PresupuestoDTO
         $this->createdAt = $createdAt;
         $this->detalles = $detalles;
         $this->clienteInfo = $clienteInfo;
+        $this->totalPagado = round(max(0, $totalPagado), 2);
+        $this->cantidadPagos = max(0, $cantidadPagos);
     }
 
     /**
@@ -166,7 +178,9 @@ class PresupuestoDTO
             isset($data['observaciones']) ? (string) $data['observaciones'] : null,
             isset($data['created_at']) ? (string) $data['created_at'] : null,
             $detallesObj,
-            $clienteInfo
+            $clienteInfo,
+            isset($data['total_pagado']) ? (float) $data['total_pagado'] : 0.00,
+            isset($data['cantidad_pagos']) ? (int) $data['cantidad_pagos'] : 0
         );
     }
 
@@ -280,6 +294,24 @@ class PresupuestoDTO
         return $this->clienteInfo;
     }
 
+    /** @return float */
+    public function getTotalPagado(): float
+    {
+        return $this->totalPagado;
+    }
+
+    /** @return float */
+    public function getSaldoRestante(): float
+    {
+        return round(max(0.00, $this->total - $this->totalPagado), 2);
+    }
+
+    /** @return int */
+    public function getCantidadPagos(): int
+    {
+        return $this->cantidadPagos;
+    }
+
     /**
      * Convierte el PresupuestoDTO completo y sus partidas a un arreglo asociativo.
      *
@@ -302,6 +334,9 @@ class PresupuestoDTO
             'subtotal' => $this->subtotal,
             'impuesto' => $this->impuesto,
             'total' => $this->total,
+            'total_pagado' => $this->totalPagado,
+            'saldo_restante' => $this->getSaldoRestante(),
+            'cantidad_pagos' => $this->cantidadPagos,
             'observaciones' => $this->observaciones,
             'created_at' => $this->createdAt,
             'detalles' => array_map(static fn(PresupuestoDetalleDTO $d) => $d->toArray(), $this->detalles),
