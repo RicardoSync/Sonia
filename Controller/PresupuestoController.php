@@ -411,6 +411,18 @@ class PresupuestoController
             ? '<img src="' . $logoDataUri . '" style="max-height:62px;max-width:190px;margin-bottom:6px;" alt="Logo">'
             : '<div style="font-size:22px;font-weight:bold;color:#1D4ED8;margin-bottom:6px;">Sonia</div>';
 
+        // Fila de descuento general (solo si aplica)
+        $filaDescuento = '';
+        if ($presupuesto->getDescuento() > 0) {
+            $etiquetaDesc = $presupuesto->getDescuentoTipo() === 'porcentaje'
+                ? 'Descuento (' . rtrim(rtrim(number_format($presupuesto->getDescuentoValor(), 2), '0'), '.') . '%):'
+                : 'Descuento:';
+            $filaDescuento = '<tr>
+                        <td style="padding:7px 10px;color:#475569;border-bottom:1px solid #E2E8F0;">' . $etiquetaDesc . '</td>
+                        <td style="padding:7px 10px;text-align:right;font-weight:bold;color:#B91C1C;border-bottom:1px solid #E2E8F0;">-$' . number_format($presupuesto->getDescuento(), 2) . '</td>
+                    </tr>';
+        }
+
         $obsHtml = '';
         if ($presupuesto->getObservaciones()) {
             $obsHtml = '
@@ -528,6 +540,7 @@ class PresupuestoController
                         <td style="padding:7px 10px;color:#475569;border-bottom:1px solid #E2E8F0;">Subtotal:</td>
                         <td style="padding:7px 10px;text-align:right;font-weight:bold;border-bottom:1px solid #E2E8F0;">$' . number_format($presupuesto->getSubtotal(), 2) . '</td>
                     </tr>
+                    ' . $filaDescuento . '
                     <tr>
                         <td style="padding:7px 10px;color:#475569;border-bottom:1px solid #E2E8F0;">Impuestos (IVA):</td>
                         <td style="padding:7px 10px;text-align:right;font-weight:bold;border-bottom:1px solid #E2E8F0;">$' . number_format($presupuesto->getImpuesto(), 2) . '</td>

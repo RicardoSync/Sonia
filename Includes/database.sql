@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS presupuestos (
     validez_dias INT DEFAULT 15,
     estado ENUM('pendiente', 'aprobado', 'rechazado', 'pagado') DEFAULT 'pendiente',
     subtotal DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    descuento_tipo ENUM('porcentaje', 'monto') NOT NULL DEFAULT 'porcentaje', -- Descuento general
+    descuento_valor DECIMAL(10, 2) NOT NULL DEFAULT 0.00, -- % o $ capturado
+    descuento DECIMAL(10, 2) NOT NULL DEFAULT 0.00, -- Monto descontado antes de IVA
     impuesto DECIMAL(10, 2) NOT NULL DEFAULT 0.00, -- IVA u otro
     total DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     observaciones TEXT DEFAULT NULL,

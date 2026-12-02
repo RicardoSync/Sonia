@@ -133,6 +133,28 @@
                     <span class="text-secondary">Subtotal:</span>
                     <strong id="crearLblSubtotal">$0.00</strong>
                   </div>
+                  <!-- Descuento general (antes de IVA) -->
+                  <div class="d-flex justify-content-between align-items-center py-1 gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                      <label for="crearDescuentoValor" class="text-secondary mb-0">Descuento:</label>
+                      <div class="input-group input-group-sm" style="width: 150px;">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          id="crearDescuentoValor"
+                          class="form-control text-end"
+                          value="0"
+                          aria-label="Valor del descuento"
+                        />
+                        <select id="crearDescuentoTipo" class="form-select" style="max-width: 62px;" aria-label="Tipo de descuento">
+                          <option value="porcentaje">%</option>
+                          <option value="monto">$</option>
+                        </select>
+                      </div>
+                    </div>
+                    <strong class="text-danger" id="crearLblDescuento">-$0.00</strong>
+                  </div>
                   <div class="d-flex justify-content-between align-items-center py-1 gap-2">
                     <div class="d-flex align-items-center gap-1">
                       <span class="text-secondary">IVA:</span>

@@ -64,6 +64,8 @@
             <dl class="row mb-0">
               <dt class="col-6 text-secondary fw-normal">Subtotal:</dt>
               <dd class="col-6 text-end mb-1 fw-semibold" id="verSubtotal">$0.00</dd>
+              <dt class="col-6 text-secondary fw-normal d-none" id="verDescuentoLbl">Descuento:</dt>
+              <dd class="col-6 text-end mb-1 fw-semibold text-danger d-none" id="verDescuento">-$0.00</dd>
               <dt class="col-6 text-secondary fw-normal">Impuesto (IVA):</dt>
               <dd class="col-6 text-end mb-2 fw-semibold" id="verImpuesto">$0.00</dd>
               <dt class="col-6 border-top pt-2 fs-5 fw-bold text-primary">Total:</dt>

@@ -9,7 +9,7 @@
  * - Listado DataTables con filtros por rango de fechas y estado.
  * - Captura maestro-detalle en `modal_crear.php` y `modal_editar.php`.
  * - Inserción rápida desde el catálogo de Productos/Servicios o conceptos libres.
- * - Cálculo reactivo de importes por línea, Subtotal, IVA (0%, 8%, 16% o manual) y Total.
+ * - Cálculo reactivo de importes por línea, Subtotal, descuento general (% o $), IVA (0%, 8%, 16% o manual) y Total.
  * - Cambio rápido de estado, duplicación de cotización, vista previa y emisión de PDF.
  */
 (() => {
@@ -416,6 +416,10 @@
       recalcularTotales(modo);
     });
 
+    // Eventos de descuento general
+    document.getElementById(`${pref}DescuentoValor`)?.addEventListener('input', () => recalcularTotales(modo));
+    document.getElementById(`${pref}DescuentoTipo`)?.addEventListener('change', () => recalcularTotales(modo));
+
     inputImpuesto?.addEventListener('input', () => {
       recalcularTotales(modo);
     });
@@ -497,6 +501,14 @@
 
     subtotal = Math.round(subtotal * 100) / 100;
 
+    // Descuento general: % (máx. 100) o monto fijo (máx. el subtotal), aplicado antes del IVA
+    const descuento = calcularDescuento(
+      subtotal,
+      document.getElementById(`${pref}DescuentoTipo`)?.value || 'porcentaje',
+      document.getElementById(`${pref}DescuentoValor`)?.value
+    );
+    const baseImponible = Math.round((subtotal - descuento) * 100) / 100;
+
     const selTipoIva = document.getElementById(`${pref}TipoIva`);
     const inputImpuesto = document.getElementById(`${pref}InputImpuesto`);
     let impuesto = 0;
@@ -506,15 +518,22 @@
         impuesto = Math.max(0, Number.parseFloat(inputImpuesto.value || '0') || 0);
       } else {
         const tasa = Number.parseFloat(selTipoIva.value || '0') || 0;
-        impuesto = Math.round(subtotal * (tasa / 100) * 100) / 100;
+        impuesto = Math.round(baseImponible * (tasa / 100) * 100) / 100;
         inputImpuesto.value = impuesto.toFixed(2);
       }
     }
 
-    const total = Math.round((subtotal + impuesto) * 100) / 100;
+    const total = Math.round((baseImponible + impuesto) * 100) / 100;
 
     document.getElementById(`${pref}LblSubtotal`).textContent = SoniaApp.moneda(subtotal);
+    document.getElementById(`${pref}LblDescuento`).textContent = `-${SoniaApp.moneda(descuento)}`;
     document.getElementById(`${pref}LblTotal`).textContent = SoniaApp.moneda(total);
+  }
+
+  function calcularDescuento(subtotal, tipo, valorRaw) {
+    const valor = Math.max(0, Number.parseFloat(valorRaw || '0') || 0);
+    const monto = tipo === 'monto' ? Math.min(valor, subtotal) : subtotal * (Math.min(valor, 100) / 100);
+    return Math.round(monto * 100) / 100;
   }
 
   async function abrirModalCrear(modalCrear) {
@@ -531,6 +550,8 @@
       document.getElementById('crearTipoIva').value = '0';
       document.getElementById('crearInputImpuesto').readOnly = true;
       document.getElementById('crearInputImpuesto').value = '0.00';
+      document.getElementById('crearDescuentoTipo').value = 'porcentaje';
+      document.getElementById('crearDescuentoValor').value = '0';
 
       const tbody = document.getElementById('tbodyItemsCrear');
       tbody.innerHTML = '';
@@ -571,8 +592,12 @@
         agregarFilaDetalle('editar', { cantidad: 1, descripcion: '', precio_unitario: 0 });
       }
 
-      // Detectar si el impuesto corresponde exactamente a 0%, 16% u 8%, si no activar modo manual
-      const sub = Number(p.subtotal || 0);
+      document.getElementById('editDescuentoTipo').value = p.descuento_tipo === 'monto' ? 'monto' : 'porcentaje';
+      document.getElementById('editDescuentoValor').value = Number(p.descuento_valor || 0);
+
+      // Detectar si el impuesto corresponde exactamente a 0%, 16% u 8% de la base (subtotal - descuento);
+      // si no, activar modo manual
+      const sub = Number(p.subtotal || 0) - Number(p.descuento || 0);
       const imp = Number(p.impuesto || 0);
       const selIva = document.getElementById('editTipoIva');
       const inpImp = document.getElementById('editInputImpuesto');
@@ -639,6 +664,8 @@
       estado: document.getElementById(`${pref}PresEstado`).value,
       impuesto: document.getElementById(`${pref}InputImpuesto`).value,
       porcentaje_iva: selIva.value !== 'manual' ? selIva.value : '',
+      descuento_tipo: document.getElementById(`${pref}DescuentoTipo`).value,
+      descuento_valor: document.getElementById(`${pref}DescuentoValor`).value,
       observaciones: document.getElementById(`${pref}PresObs`).value,
       detalles,
     };
@@ -736,6 +763,14 @@
       }
 
       document.getElementById('verSubtotal').textContent = SoniaApp.moneda(p.subtotal);
+      const descuento = Number(p.descuento || 0);
+      const lblDescuento = p.descuento_tipo === 'porcentaje' && descuento > 0
+        ? `Descuento (${Number(p.descuento_valor)}%):`
+        : 'Descuento:';
+      document.getElementById('verDescuentoLbl').textContent = lblDescuento;
+      document.getElementById('verDescuento').textContent = `-${SoniaApp.moneda(descuento)}`;
+      document.getElementById('verDescuentoLbl').classList.toggle('d-none', descuento <= 0);
+      document.getElementById('verDescuento').classList.toggle('d-none', descuento <= 0);
       document.getElementById('verImpuesto').textContent = SoniaApp.moneda(p.impuesto);
       document.getElementById('verTotal').textContent = SoniaApp.moneda(p.total);
 

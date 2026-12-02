@@ -18,6 +18,9 @@ class PresupuestoDTO
     /** @var array<int, string> Lista oficial de estados permitidos para un presupuesto */
     public const ESTADOS_VALIDOS = ['pendiente', 'aprobado', 'rechazado', 'pagado'];
 
+    /** @var array<int, string> Tipos de descuento general permitidos */
+    public const TIPOS_DESCUENTO = ['porcentaje', 'monto'];
+
     /** @var int|null Identificador único del presupuesto */
     private ?int $id;
 
@@ -39,10 +42,19 @@ class PresupuestoDTO
     /** @var float Suma de subtotales de las partidas antes de impuestos */
     private float $subtotal;
 
+    /** @var string Tipo de descuento general: 'porcentaje' o 'monto' */
+    private string $descuentoTipo;
+
+    /** @var float Valor capturado del descuento (% o $ según el tipo) */
+    private float $descuentoValor;
+
+    /** @var float Monto monetario descontado del subtotal antes de impuestos */
+    private float $descuento;
+
     /** @var float Monto monetario de impuestos aplicados (ej. IVA) */
     private float $impuesto;
 
-    /** @var float Monto total neto del presupuesto (subtotal + impuesto) */
+    /** @var float Monto total neto del presupuesto (subtotal - descuento + impuesto) */
     private float $total;
 
     /** @var string|null Notas, condiciones comerciales u observaciones adicionales */
@@ -81,6 +93,9 @@ class PresupuestoDTO
      * @param array<string, mixed>    $clienteInfo   Información de lectura del cliente
      * @param float                   $totalPagado   Total pagado acumulado
      * @param int                     $cantidadPagos Cantidad de pagos registrados
+     * @param string                  $descuentoTipo  'porcentaje' o 'monto'
+     * @param float                   $descuentoValor Valor capturado del descuento
+     * @param float                   $descuento      Monto descontado antes de impuestos
      */
     public function __construct(
         ?int $id = null,
@@ -97,7 +112,10 @@ class PresupuestoDTO
         array $detalles = [],
         array $clienteInfo = [],
         float $totalPagado = 0.00,
-        int $cantidadPagos = 0
+        int $cantidadPagos = 0,
+        string $descuentoTipo = 'porcentaje',
+        float $descuentoValor = 0.00,
+        float $descuento = 0.00
     ) {
         $this->id = $id;
         $this->folio = strtoupper(trim($folio));
@@ -115,6 +133,28 @@ class PresupuestoDTO
         $this->clienteInfo = $clienteInfo;
         $this->totalPagado = round(max(0, $totalPagado), 2);
         $this->cantidadPagos = max(0, $cantidadPagos);
+        $this->descuentoTipo = in_array($descuentoTipo, self::TIPOS_DESCUENTO, true) ? $descuentoTipo : 'porcentaje';
+        $this->descuentoValor = round(max(0, $descuentoValor), 2);
+        $this->descuento = round(min(max(0, $descuento), $this->subtotal), 2);
+    }
+
+    /**
+     * Calcula el monto del descuento general sobre un subtotal.
+     * El porcentaje se limita a 100 % y el monto fijo nunca supera el subtotal.
+     *
+     * @param float  $subtotal Suma de partidas
+     * @param string $tipo     'porcentaje' o 'monto'
+     * @param float  $valor    Valor capturado
+     * @return float Monto a descontar, redondeado a centavos
+     */
+    public static function calcularDescuento(float $subtotal, string $tipo, float $valor): float
+    {
+        $subtotal = max(0, $subtotal);
+        $valor = max(0, $valor);
+        $monto = $tipo === 'monto'
+            ? min($valor, $subtotal)
+            : $subtotal * (min($valor, 100) / 100);
+        return round($monto, 2);
     }
 
     /**
@@ -145,15 +185,29 @@ class PresupuestoDTO
             ? round($sumaSubtotal, 2)
             : round((float) ($data['subtotal'] ?? 0.00), 2);
 
-        // Si viene porcentaje_iva en la petición, calcular impuesto exacto; si no, tomar monto impuesto
+        // Descuento general (se aplica al subtotal antes de impuestos)
+        $descTipo = in_array(($data['descuento_tipo'] ?? ''), self::TIPOS_DESCUENTO, true)
+            ? (string) $data['descuento_tipo']
+            : 'porcentaje';
+        $descValor = round(max(0, (float) ($data['descuento_valor'] ?? 0)), 2);
+        if ($descTipo === 'porcentaje') {
+            $descValor = min($descValor, 100.00);
+        }
+        $descuento = (empty($detallesObj) && isset($data['descuento']))
+            ? round(max(0, (float) $data['descuento']), 2) // Lectura desde BD: respetar monto guardado
+            : self::calcularDescuento($subtotal, $descTipo, $descValor);
+        $baseImponible = round(max(0, $subtotal - $descuento), 2);
+
+        // Si viene porcentaje_iva en la petición, calcular impuesto exacto sobre la base con descuento;
+        // si no, tomar monto impuesto
         if (isset($data['porcentaje_iva']) && $data['porcentaje_iva'] !== '' && (float) $data['porcentaje_iva'] >= 0) {
             $porcentaje = (float) $data['porcentaje_iva'];
-            $impuesto = round($subtotal * ($porcentaje / 100), 2);
+            $impuesto = round($baseImponible * ($porcentaje / 100), 2);
         } else {
             $impuesto = round(max(0, (float) ($data['impuesto'] ?? 0.00)), 2);
         }
 
-        $total = round($subtotal + $impuesto, 2);
+        $total = round($baseImponible + $impuesto, 2);
 
         $clienteInfo = [];
         if (isset($data['cliente_nombre'])) {
@@ -180,7 +234,10 @@ class PresupuestoDTO
             $detallesObj,
             $clienteInfo,
             isset($data['total_pagado']) ? (float) $data['total_pagado'] : 0.00,
-            isset($data['cantidad_pagos']) ? (int) $data['cantidad_pagos'] : 0
+            isset($data['cantidad_pagos']) ? (int) $data['cantidad_pagos'] : 0,
+            $descTipo,
+            $descValor,
+            $descuento
         );
     }
 
@@ -250,6 +307,30 @@ class PresupuestoDTO
     public function getSubtotal(): float
     {
         return $this->subtotal;
+    }
+
+    /** @return string 'porcentaje' o 'monto' */
+    public function getDescuentoTipo(): string
+    {
+        return $this->descuentoTipo;
+    }
+
+    /** @return float Valor capturado (% o $) */
+    public function getDescuentoValor(): float
+    {
+        return $this->descuentoValor;
+    }
+
+    /** @return float Monto descontado antes de impuestos */
+    public function getDescuento(): float
+    {
+        return $this->descuento;
+    }
+
+    /** @return float Subtotal menos descuento (base para calcular el IVA) */
+    public function getBaseImponible(): float
+    {
+        return round(max(0, $this->subtotal - $this->descuento), 2);
     }
 
     /** @return float */
@@ -332,6 +413,10 @@ class PresupuestoDTO
             'fecha_vencimiento' => $this->getFechaVencimiento(),
             'estado' => $this->estado,
             'subtotal' => $this->subtotal,
+            'descuento_tipo' => $this->descuentoTipo,
+            'descuento_valor' => $this->descuentoValor,
+            'descuento' => $this->descuento,
+            'base_imponible' => $this->getBaseImponible(),
             'impuesto' => $this->impuesto,
             'total' => $this->total,
             'total_pagado' => $this->totalPagado,

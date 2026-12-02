@@ -28,6 +28,43 @@ class PresupuestoDAO
     public function __construct(mysqli $conexion)
     {
         $this->db = $conexion;
+        $this->asegurarEsquemaDescuento();
+    }
+
+    /**
+     * Agrega las columnas de descuento general a `presupuestos` en bases de datos
+     * creadas con versiones anteriores de `Includes/database.sql` (se verifica una vez por BD).
+     *
+     * @return void
+     */
+    private function asegurarEsquemaDescuento(): void
+    {
+        static $verificadoPorDb = [];
+        $resDb = $this->db->query("SELECT DATABASE() AS db_actual");
+        $dbKey = $resDb ? (string) ($resDb->fetch_assoc()['db_actual'] ?? 'default') : 'default';
+        if ($resDb) {
+            $resDb->free();
+        }
+        if (isset($verificadoPorDb[$dbKey])) {
+            return;
+        }
+        $verificadoPorDb[$dbKey] = true;
+
+        $check = $this->db->query("SHOW COLUMNS FROM presupuestos LIKE 'descuento'");
+        if (!$check) {
+            return;
+        }
+        $falta = $check->num_rows === 0;
+        $check->free();
+
+        if ($falta) {
+            $this->db->query(
+                "ALTER TABLE presupuestos
+                 ADD COLUMN descuento_tipo ENUM('porcentaje', 'monto') NOT NULL DEFAULT 'porcentaje' AFTER subtotal,
+                 ADD COLUMN descuento_valor DECIMAL(10, 2) NOT NULL DEFAULT 0.00 AFTER descuento_tipo,
+                 ADD COLUMN descuento DECIMAL(10, 2) NOT NULL DEFAULT 0.00 AFTER descuento_valor"
+            );
+        }
     }
 
     /**
@@ -49,7 +86,8 @@ class PresupuestoDAO
         ?int $limite = null
     ): array {
         $sql = "SELECT p.id, p.folio, p.cliente_id, p.fecha, p.validez_dias, p.estado,
-                       p.subtotal, p.impuesto, p.total, p.observaciones, p.created_at,
+                       p.subtotal, p.descuento_tipo, p.descuento_valor, p.descuento,
+                       p.impuesto, p.total, p.observaciones, p.created_at,
                        c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                        c.correo AS cliente_correo, c.direccion AS cliente_direccion,
                        COALESCE(pg.total_pagado, 0) AS total_pagado,
@@ -129,7 +167,8 @@ class PresupuestoDAO
     public function obtenerPorId(int $id): ?PresupuestoDTO
     {
         $sql = "SELECT p.id, p.folio, p.cliente_id, p.fecha, p.validez_dias, p.estado,
-                       p.subtotal, p.impuesto, p.total, p.observaciones, p.created_at,
+                       p.subtotal, p.descuento_tipo, p.descuento_valor, p.descuento,
+                       p.impuesto, p.total, p.observaciones, p.created_at,
                        c.nombre AS cliente_nombre, c.telefono AS cliente_telefono,
                        c.correo AS cliente_correo, c.direccion AS cliente_direccion,
                        COALESCE(pg.total_pagado, 0) AS total_pagado,
@@ -180,7 +219,10 @@ class PresupuestoDAO
                 'direccion' => $row['cliente_direccion'] ?? '',
             ],
             (float) ($row['total_pagado'] ?? 0),
-            (int) ($row['cantidad_pagos'] ?? 0)
+            (int) ($row['cantidad_pagos'] ?? 0),
+            (string) ($row['descuento_tipo'] ?? 'porcentaje'),
+            (float) ($row['descuento_valor'] ?? 0),
+            (float) ($row['descuento'] ?? 0)
         );
 
         return $dto;
@@ -311,8 +353,9 @@ class PresupuestoDAO
 
         try {
             $sqlEnc = "INSERT INTO presupuestos
-                        (folio, cliente_id, fecha, validez_dias, estado, subtotal, impuesto, total, observaciones)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        (folio, cliente_id, fecha, validez_dias, estado, subtotal,
+                         descuento_tipo, descuento_valor, descuento, impuesto, total, observaciones)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmtEnc = $this->db->prepare($sqlEnc);
             if (!$stmtEnc) {
@@ -328,15 +371,21 @@ class PresupuestoDAO
             $impuesto = $dto->getImpuesto();
             $total = $dto->getTotal();
             $obs = $dto->getObservaciones();
+            $descTipo = $dto->getDescuentoTipo();
+            $descValor = $dto->getDescuentoValor();
+            $descuento = $dto->getDescuento();
 
             $stmtEnc->bind_param(
-                'sisisddds',
+                'sisisdsdddds',
                 $folio,
                 $clienteId,
                 $fecha,
                 $validez,
                 $estado,
                 $subtotal,
+                $descTipo,
+                $descValor,
+                $descuento,
                 $impuesto,
                 $total,
                 $obs
@@ -379,7 +428,8 @@ class PresupuestoDAO
         try {
             $sqlEnc = "UPDATE presupuestos
                        SET folio = ?, cliente_id = ?, fecha = ?, validez_dias = ?, estado = ?,
-                           subtotal = ?, impuesto = ?, total = ?, observaciones = ?
+                           subtotal = ?, descuento_tipo = ?, descuento_valor = ?, descuento = ?,
+                           impuesto = ?, total = ?, observaciones = ?
                        WHERE id = ?";
 
             $stmtEnc = $this->db->prepare($sqlEnc);
@@ -397,15 +447,21 @@ class PresupuestoDAO
             $total = $dto->getTotal();
             $obs = $dto->getObservaciones();
             $id = $dto->getId();
+            $descTipo = $dto->getDescuentoTipo();
+            $descValor = $dto->getDescuentoValor();
+            $descuento = $dto->getDescuento();
 
             $stmtEnc->bind_param(
-                'sisisdddsi',
+                'sisisdsddddsi',
                 $folio,
                 $clienteId,
                 $fecha,
                 $validez,
                 $estado,
                 $subtotal,
+                $descTipo,
+                $descValor,
+                $descuento,
                 $impuesto,
                 $total,
                 $obs,
@@ -539,7 +595,13 @@ class PresupuestoDAO
             $original->getTotal(),
             $original->getObservaciones(),
             null,
-            $original->getDetalles()
+            $original->getDetalles(),
+            [],
+            0.00,
+            0,
+            $original->getDescuentoTipo(),
+            $original->getDescuentoValor(),
+            $original->getDescuento()
         );
 
         return $this->crear($nuevoDto);

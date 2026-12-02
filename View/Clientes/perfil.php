@@ -35,6 +35,26 @@ require_once __DIR__ . '/../Layouts/sidebar.php';
           </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
+          <?php $urlEstadoCuenta = $baseUrl . '/Controller/ClienteController.php?accion=estado_cuenta_pdf&id=' . $clienteId; ?>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Estado de cuenta">
+            <a
+              href="<?= htmlspecialchars($urlEstadoCuenta, ENT_QUOTES, 'UTF-8') ?>"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-outline-secondary"
+              title="Abrir estado de cuenta en PDF"
+            >
+              <i class="bi bi-file-earmark-text me-1"></i>Estado de cuenta
+            </a>
+            <a
+              href="<?= htmlspecialchars($urlEstadoCuenta . '&descargar=1', ENT_QUOTES, 'UTF-8') ?>"
+              class="btn btn-outline-secondary"
+              title="Descargar estado de cuenta en PDF"
+              aria-label="Descargar estado de cuenta en PDF"
+            >
+              <i class="bi bi-download"></i>
+            </a>
+          </div>
           <button type="button" id="btnPerfilRegistrarPago" class="btn btn-primary btn-sm px-3" disabled>
             <i class="bi bi-cash-coin me-1"></i>Registrar pago
           </button>

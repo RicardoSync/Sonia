@@ -169,6 +169,15 @@
               >
                 <i class="bi bi-person-vcard"></i> Perfil
               </a>
+              <a
+                href="${SoniaApp.apiUrl('ClienteController.php')}?accion=estado_cuenta_pdf&id=${encodeURIComponent(row.id)}"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-outline-secondary"
+                title="Estado de cuenta en PDF"
+              >
+                <i class="bi bi-file-earmark-text"></i>
+              </a>
               <button
                 type="button"
                 class="btn btn-outline-warning btn-editar-cliente"
