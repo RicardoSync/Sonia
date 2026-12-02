@@ -125,6 +125,18 @@ CREATE TABLE IF NOT EXISTS api_adminwisp (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 10. Tabla de Ahorro personal (depósitos y retiros, independiente de ingresos)
+CREATE TABLE IF NOT EXISTS ahorros (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    fecha DATE NOT NULL,
+    tipo ENUM('deposito', 'retiro') NOT NULL DEFAULT 'deposito',
+    monto DECIMAL(10, 2) NOT NULL,
+    concepto VARCHAR(150) DEFAULT NULL,
+    notas TEXT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ahorros_fecha (fecha)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -------------------------------------------------------------
 -- Datos de ejemplo iniciales para probar tu MVP hoy
 -- -------------------------------------------------------------

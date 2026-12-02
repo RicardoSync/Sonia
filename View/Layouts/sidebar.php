@@ -75,6 +75,16 @@
                 </a>
               </li>
 
+              <li class="nav-item">
+                <a
+                  href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/View/Ahorro/index.php"
+                  class="nav-link <?= $moduloActivo === 'ahorro' ? 'active' : '' ?>"
+                >
+                  <i class="nav-icon bi bi-piggy-bank"></i>
+                  <p>Ahorro</p>
+                </a>
+              </li>
+
               <li class="nav-divider-label">Catálogos</li>
 
               <li class="nav-item">
