@@ -1,3 +1,6 @@
+# Página de inicio pública: inicio.php (landing) -> login.php -> index.php (panel)
+DirectoryIndex inicio.php index.php
+
 # Proteger archivos de entorno y metadatos contra acceso HTTP directo
 <FilesMatch "^(\.env(\..*)?|\.gitignore|composer\.(json|lock))$">
     <IfModule mod_authz_core.c>

@@ -273,7 +273,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
     <div class="sonia-split-layout">
       <!-- Panel Izquierdo (30%): Acceso y creación de cuenta -->
       <aside class="sonia-auth-panel">
-        <div class="sonia-auth-brand">
+        <a class="sonia-auth-brand text-decoration-none" href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/inicio.php" title="Volver a la página de inicio">
           <img
             class="sonia-logo-on-light"
             src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo.svg"
@@ -284,7 +284,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
             src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo-reverse.svg"
             alt="Sonia"
           />
-        </div>
+        </a>
 
         <div class="sonia-auth-inner">
           <h1 class="sonia-auth-heading" id="tituloAuth">

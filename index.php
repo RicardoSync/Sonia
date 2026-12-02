@@ -6,6 +6,14 @@
  * Desarrollador: Software Escobedo
  */
 
+// Sin sesión, la raíz del sitio muestra la página de inicio pública:
+// inicio.php -> login.php -> index.php (panel)
+require_once __DIR__ . '/Includes/auth.php';
+if (!estaAutenticado()) {
+    header('Location: ' . obtenerBaseUrlProyecto() . '/inicio.php');
+    exit;
+}
+
 $paginaTitulo = 'Tablero general';
 $moduloActivo = 'dashboard';
 $scriptModulo = 'assets/js/modulos/dashboard/dashboard.js';
