@@ -38,10 +38,7 @@ $urlLogin = $baseUrl . '/login.php' . ($ok && $correoValidado !== ''
     <title>Sonia | Validación de cuenta</title>
 
     <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/modulos/layout/theme-init.js"></script>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+<?php require __DIR__ . '/View/Layouts/brand_head.php'; ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
     <link rel="stylesheet" href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/dist/css/adminlte.min.css" />
     <link rel="stylesheet" href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/css/sonia-theme.css" />
@@ -77,8 +74,8 @@ $urlLogin = $baseUrl . '/login.php' . ($ok && $correoValidado !== ''
   <body class="sonia-status-body">
     <main class="sonia-status-card">
       <div class="d-flex align-items-center gap-2 mb-4">
-        <img src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png" alt="Sonia" style="height: 28px; border-radius: 6px;" />
-        <strong class="fs-5" style="letter-spacing: -0.02em;">Sonia</strong>
+        <img class="sonia-logo-on-light" src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo.svg" alt="Sonia" style="height: 28px; width: auto;" />
+        <img class="sonia-logo-on-dark" src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo-reverse.svg" alt="Sonia" style="height: 28px; width: auto;" />
       </div>
 
       <?php if ($ok): ?>

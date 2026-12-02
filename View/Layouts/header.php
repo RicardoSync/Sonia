@@ -7,7 +7,7 @@
  *
  * Descripción:
  * Inicializa la conexión global desde `Includes/config.php`, exige sesión activa,
- * carga la tipografía `Plus Jakarta Sans`, Bootstrap Icons, DataTables, AdminLTE 4 (`/dist`)
+ * carga favicons y la tipografía oficial `Manrope` (brand_head.php), Bootstrap Icons, DataTables, AdminLTE 4 (`/dist`)
  * y la hoja de diseño unificada `assets/css/sonia-theme.css`.
  */
 
@@ -42,13 +42,8 @@ $moduloActivo = $moduloActivo ?? 'dashboard';
     <!-- Inicialización temprana de tema claro/oscuro sin parpadeo -->
     <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/modulos/layout/theme-init.js"></script>
 
-    <!-- Tipografía distintiva: Plus Jakarta Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    />
+    <!-- Identidad Sonia: favicons, manifiesto y Manrope -->
+<?php require __DIR__ . '/brand_head.php'; ?>
 
     <!-- OverlayScrollbars -->
     <link

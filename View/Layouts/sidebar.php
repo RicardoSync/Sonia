@@ -6,7 +6,7 @@
  * Desarrollador: Software Escobedo
  *
  * Descripción:
- * Panel lateral en tinta bosque profunda (#12211E) con indicador lateral teal,
+ * Panel lateral en Azul Sonia (#0F2D52) con logotipo reverse e indicador Verde Abono,
  * buscador rápido de módulos y navegación clara en minúscula de oración.
  */
 ?>
@@ -16,11 +16,12 @@
         <div class="sidebar-brand">
           <a href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/index.php" class="brand-link">
             <img
-              src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
+              src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo-reverse.svg"
               alt="Sonia"
-              class="brand-image"
+              class="sonia-brand-logo"
+              width="91"
+              height="26"
             />
-            <span class="brand-text">Sonia</span>
           </a>
         </div>
         <!--end::Sidebar Brand-->

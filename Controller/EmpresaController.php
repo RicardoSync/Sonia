@@ -171,6 +171,12 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
     $controller = new EmpresaController($conexion);
     $accion = $_REQUEST['accion'] ?? 'obtener';
 
+    // Modo demo: se pueden editar los datos, pero no subir archivos al servidor
+    if (esModoDemo() && !empty($_FILES['logotipo']['name'] ?? '')) {
+        echo json_encode(respuestaBloqueoDemo('Subir un logotipo'), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     $respuesta = match ($accion) {
         'obtener' => $controller->obtener(),
         'guardar' => $controller->guardar($_POST, $_FILES),

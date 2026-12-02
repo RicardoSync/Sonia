@@ -1,0 +1,33 @@
+{
+  "brand": "Sonia",
+  "tagline": "Clientes, presupuestos y abonos en orden",
+  "deck_title": "identidad final",
+  "brief": "Software para registrar clientes y servicios, hacer presupuestos, registrar abonos y enviar recibos y propuestas en PDF. Debe verse profesional y serio, con un detalle propio, en azules y verdes.",
+  "adjectives": ["profesional", "serio", "confiable", "ordenado"],
+  "criteria": "Solo el nombre, sin símbolo de S; distinto de los clichés de facturación ($, calculadora, gráficas); legible en pequeño; funciona a una tinta.",
+  "industry": "saas",
+  "nav": ["Funciones", "Precios", "Entrar"],
+  "brand_color": "#0F2D52",
+  "greyscale": false,
+  "final": true,
+  "round": 3,
+  "concepts": [
+    {
+      "name": "Abonos",
+      "symbol": "sonia-symbol.svg",
+      "lockup": "sonia-logo.svg",
+      "symbol_on_tile": "sonia-symbol-reverse.svg",
+      "symbol_on_dark": "sonia-symbol-reverse.svg",
+      "lockup_on_dark": "sonia-logo-reverse.svg",
+      "stacked_on_tile": "sonia-symbol-reverse.svg",
+      "idea": "La o es un anillo de pago: el tramo verde es el saldo que se completa con cada abono.",
+      "rationale": [
+        "Cuenta lo que hace Sonia sin clichés de dinero",
+        "La o sola funciona como ícono de app y favicon",
+        "Manrope Bold (OFL), firme y actual; azul marino de confianza + verde de pago"
+      ]
+    }
+  ],
+  "recommendation": "Usar el logotipo a color como versión principal; el anillo solo para ícono de app, favicon y avatares.",
+  "next_steps": ["Búsqueda profesional de marca", "Aplicar en la app, recibos y propuestas PDF", "Plantilla de recibo y de presupuesto con la identidad"]
+}

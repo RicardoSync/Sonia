@@ -297,6 +297,12 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
     $controller = new UsuarioController($conexion);
     $accion = $payload['accion'] ?? 'listar';
 
+    // Modo demo: la cuenta es compartida, solo se permite consultarla
+    if (esModoDemo() && !in_array($accion, ['listar', 'obtener'], true)) {
+        echo json_encode(respuestaBloqueoDemo('Modificar o eliminar la cuenta'), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     $respuesta = match ($accion) {
         'listar' => $controller->listar($payload),
         'obtener' => $controller->obtener((int) ($payload['id'] ?? 0)),

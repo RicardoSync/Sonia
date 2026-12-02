@@ -324,6 +324,12 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
     $controller = new AdminwispApiController($conexion);
     $accion = (string) ($payload['accion'] ?? 'obtener');
 
+    // Modo demo: no se guardan credenciales ni se hacen peticiones a servidores externos
+    if (esModoDemo() && $accion !== 'obtener') {
+        echo json_encode(respuestaBloqueoDemo('La conexión con AdminWisp'), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     $respuesta = match ($accion) {
         'obtener' => $controller->obtener(),
         'crear' => $controller->crear($payload),

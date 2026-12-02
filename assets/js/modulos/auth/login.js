@@ -41,6 +41,35 @@
     const btnMostrarRegistro = document.getElementById('btnMostrarRegistro');
     const btnVolverLogin = document.getElementById('btnVolverLogin');
 
+    // Entrar al modo demo (sin cuenta ni registro)
+    const btnEntrarDemo = document.getElementById('btnEntrarDemo');
+    btnEntrarDemo?.addEventListener('click', async () => {
+      const textoOriginal = btnEntrarDemo.innerHTML;
+      btnEntrarDemo.disabled = true;
+      btnEntrarDemo.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Abriendo...';
+
+      const fd = new FormData();
+      fd.append('accion', 'demo');
+      fd.append('csrf_token', btnEntrarDemo.dataset.csrf || '');
+
+      try {
+        const resp = await fetch(ENDPOINT, { method: 'POST', body: fd });
+        const json = await resp.json();
+        if (json.ok) {
+          window.location.href = json.redirect || `${baseUrl}/index.php`;
+          return;
+        }
+        if (json.recargar_token) {
+          setTimeout(() => window.location.reload(), 1200);
+        }
+        mostrarAlerta(alertaLogin, json.mensaje || 'No se pudo abrir el demo.');
+      } catch {
+        mostrarAlerta(alertaLogin, 'Error de conexión con el servidor. Intenta de nuevo.');
+      }
+      btnEntrarDemo.disabled = false;
+      btnEntrarDemo.innerHTML = textoOriginal;
+    });
+
     // Alternar entre Iniciar Sesión y Crear Cuenta
     btnMostrarRegistro?.addEventListener('click', () => {
       panelLogin?.classList.add('d-none');

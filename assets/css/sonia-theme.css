@@ -2,74 +2,86 @@
  * Archivo: assets/css/sonia-theme.css
  * Sistema: Sonia — Software Escobedo
  * Dirección estética: Precisión contable y editorial financiera.
- * Paleta: Tinta bosque (#12211E), Papel mineral (#F7F8F7), Superficie (#FFFFFF),
- *         Acento verde petróleo (#0F766E), Línea arquitectónica (#DCE3E0).
- * Tipografía: Plus Jakarta Sans + numerales tabulares en cifras y tablas.
+ * Paleta oficial (recursos/GUIA-DE-USO.md): Azul Sonia (#0F2D52) para texto y
+ *         acciones principales; Verde Abono (#1E9E6E) para pagos y acentos;
+ *         Verde Abono claro (#3CC28C) solo sobre fondos oscuros.
+ * Tipografía: Manrope + numerales tabulares en cifras y tablas.
  */
 
 :root,
 [data-bs-theme="light"] {
-  --sonia-ink: #12211e;
-  --sonia-ink-muted: #52635f;
-  --sonia-paper: #f7f8f7;
+  /* Identidad Sonia (recursos/GUIA-DE-USO.md) */
+  --sonia-brand-navy: #0f2d52;      /* Azul Sonia */
+  --sonia-brand-green: #1e9e6e;     /* Verde Abono */
+  --sonia-brand-green-light: #3cc28c; /* Verde Abono claro (solo fondos oscuros) */
+
+  --sonia-ink: #0f2d52;
+  --sonia-ink-muted: #4f6380;
+  --sonia-paper: #f5f7fa;
   --sonia-surface: #ffffff;
-  --sonia-surface-alt: #f2f5f4;
-  --sonia-accent: #0f766e;
-  --sonia-accent-hover: #115e59;
-  --sonia-accent-soft: rgba(15, 118, 110, 0.1);
-  --sonia-line: #dce3e0;
-  --sonia-ok: #15803d;
-  --sonia-ok-soft: rgba(21, 128, 61, 0.11);
+  --sonia-surface-alt: #eff3f8;
+  --sonia-accent: #0f2d52;
+  --sonia-accent-hover: #0a2140;
+  --sonia-accent-soft: rgba(15, 45, 82, 0.08);
+  --sonia-line: #dbe2eb;
+  --sonia-ok: #1e9e6e;
+  --sonia-ok-soft: rgba(30, 158, 110, 0.12);
   --sonia-warn: #b45309;
   --sonia-warn-soft: rgba(180, 83, 9, 0.11);
   --sonia-danger: #b91c1c;
   --sonia-danger-soft: rgba(185, 28, 28, 0.1);
-  --sonia-sidebar-bg: #12211e;
-  --sonia-sidebar-border: #1e332f;
-  --sonia-sidebar-text: #c9d6d2;
-  --sonia-sidebar-active-bg: rgba(45, 212, 191, 0.12);
+  --sonia-sidebar-bg: #0f2d52;
+  --sonia-sidebar-border: #1d3d66;
+  --sonia-sidebar-text: #c7d3e3;
+  --sonia-sidebar-active-bg: rgba(60, 194, 140, 0.14);
   --sonia-sidebar-active-text: #ffffff;
+  --sonia-sidebar-indicator: #3cc28c;
 
-  --bs-font-sans-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bs-font-sans-serif: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --bs-body-font-family: var(--bs-font-sans-serif);
   --bs-body-bg: var(--sonia-paper);
   --bs-body-color: var(--sonia-ink);
-  --bs-primary: #0f766e;
-  --bs-primary-rgb: 15, 118, 110;
+  --bs-primary: #0f2d52;
+  --bs-primary-rgb: 15, 45, 82;
+  --bs-success: #1e9e6e;
+  --bs-success-rgb: 30, 158, 110;
   --bs-border-color: var(--sonia-line);
-  --bs-link-color: #0f766e;
-  --bs-link-hover-color: #115e59;
+  --bs-link-color: #0f2d52;
+  --bs-link-hover-color: #1e9e6e;
 }
 
 [data-bs-theme="dark"] {
-  --sonia-ink: #edf3f1;
-  --sonia-ink-muted: #93a7a2;
-  --sonia-paper: #0e1514;
-  --sonia-surface: #15201e;
-  --sonia-surface-alt: #1b2926;
-  --sonia-accent: #2dd4bf;
-  --sonia-accent-hover: #14b8a6;
-  --sonia-accent-soft: rgba(45, 212, 191, 0.14);
-  --sonia-line: #263633;
-  --sonia-ok: #4ade80;
-  --sonia-ok-soft: rgba(74, 222, 128, 0.14);
+  --sonia-ink: #e8eef6;
+  --sonia-ink-muted: #94a5bc;
+  --sonia-paper: #08121f;
+  --sonia-surface: #0f1d30;
+  --sonia-surface-alt: #14253b;
+  --sonia-accent: #7aa5dc;
+  --sonia-accent-hover: #9cbde6;
+  --sonia-accent-soft: rgba(122, 165, 220, 0.14);
+  --sonia-line: #213550;
+  --sonia-ok: #3cc28c;
+  --sonia-ok-soft: rgba(60, 194, 140, 0.14);
   --sonia-warn: #fbbf24;
   --sonia-warn-soft: rgba(251, 191, 36, 0.14);
   --sonia-danger: #f87171;
   --sonia-danger-soft: rgba(248, 113, 113, 0.14);
-  --sonia-sidebar-bg: #0c1312;
-  --sonia-sidebar-border: #1d2b28;
-  --sonia-sidebar-text: #a5bab4;
-  --sonia-sidebar-active-bg: rgba(45, 212, 191, 0.14);
+  --sonia-sidebar-bg: #0a1f3a;
+  --sonia-sidebar-border: #17304f;
+  --sonia-sidebar-text: #aebdd1;
+  --sonia-sidebar-active-bg: rgba(60, 194, 140, 0.14);
   --sonia-sidebar-active-text: #ffffff;
+  --sonia-sidebar-indicator: #3cc28c;
 
   --bs-body-bg: var(--sonia-paper);
   --bs-body-color: var(--sonia-ink);
-  --bs-primary: #14b8a6;
-  --bs-primary-rgb: 20, 184, 166;
+  --bs-primary: #7aa5dc;
+  --bs-primary-rgb: 122, 165, 220;
+  --bs-success: #3cc28c;
+  --bs-success-rgb: 60, 194, 140;
   --bs-border-color: var(--sonia-line);
-  --bs-link-color: #2dd4bf;
-  --bs-link-hover-color: #5eead4;
+  --bs-link-color: #7aa5dc;
+  --bs-link-hover-color: #3cc28c;
 }
 
 body {
@@ -111,17 +123,25 @@ body {
   text-decoration: none;
 }
 
-.sonia-sidebar .brand-image {
-  max-height: 28px;
-  border-radius: 7px;
-  box-shadow: none !important;
+/* Logotipo oficial (versión reverse sobre azul). Mínimo 90 px de ancho. */
+.sonia-sidebar .sonia-brand-logo {
+  height: 26px;
+  width: auto;
+  min-width: 90px;
+  display: block;
 }
 
-.sonia-sidebar .brand-text {
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #ffffff;
+/* Alternancia de logotipo según tema (principal en claro, reverse en oscuro) */
+.sonia-logo-on-dark {
+  display: none !important;
+}
+
+[data-bs-theme="dark"] .sonia-logo-on-light {
+  display: none !important;
+}
+
+[data-bs-theme="dark"] .sonia-logo-on-dark {
+  display: inline-block !important;
 }
 
 .sonia-sidebar .sidebar-search {
@@ -138,19 +158,19 @@ body {
 }
 
 .sonia-sidebar .sidebar-search .form-control::placeholder {
-  color: rgba(201, 214, 210, 0.55);
+  color: rgba(199, 211, 227, 0.55);
 }
 
 .sonia-sidebar .sidebar-search .form-control:focus {
   background-color: rgba(255, 255, 255, 0.1);
-  border-color: #2dd4bf;
+  border-color: var(--sonia-sidebar-indicator);
   box-shadow: none;
 }
 
 .sonia-sidebar .nav-divider-label {
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(201, 214, 210, 0.48);
+  color: rgba(199, 211, 227, 0.48);
   padding: 1rem 1.05rem 0.35rem;
   list-style: none;
 }
@@ -198,11 +218,11 @@ body {
   bottom: 7px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background-color: #2dd4bf;
+  background-color: var(--sonia-sidebar-indicator);
 }
 
 .sonia-sidebar .sidebar-menu .nav-link.active .nav-icon {
-  color: #2dd4bf;
+  color: var(--sonia-sidebar-indicator);
   opacity: 1;
 }
 
@@ -423,15 +443,20 @@ body {
 }
 
 [data-bs-theme="dark"] .btn-primary {
-  background-color: #0f766e;
-  border-color: #0f766e;
-  color: #ffffff;
+  background-color: var(--sonia-accent);
+  border-color: var(--sonia-accent);
+  color: #0a1f3a;
 }
 
-[data-bs-theme="dark"] .btn-primary:hover {
-  background-color: #14b8a6;
-  border-color: #14b8a6;
-  color: #082f2c;
+[data-bs-theme="dark"] .btn-primary:hover,
+[data-bs-theme="dark"] .btn-primary:focus {
+  background-color: var(--sonia-accent-hover);
+  border-color: var(--sonia-accent-hover);
+  color: #0a1f3a;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary:hover {
+  color: #0a1f3a;
 }
 
 .btn-outline-primary {
@@ -445,14 +470,18 @@ body {
   color: #ffffff;
 }
 
+/* Verde Abono: botones de cobro / registro de pagos */
 .btn-success {
-  background-color: #15803d;
-  border-color: #15803d;
+  background-color: #1e9e6e;
+  border-color: #1e9e6e;
+  color: #ffffff;
 }
 
-.btn-success:hover {
-  background-color: #166534;
-  border-color: #166534;
+.btn-success:hover,
+.btn-success:focus {
+  background-color: #188559;
+  border-color: #188559;
+  color: #ffffff;
 }
 
 /* Inputs y selects */
@@ -508,7 +537,7 @@ body {
   border-radius: 14px;
   background-color: var(--sonia-surface);
   overflow: hidden;
-  box-shadow: 0 24px 48px rgba(18, 33, 30, 0.16);
+  box-shadow: 0 24px 48px rgba(15, 45, 82, 0.16);
 }
 
 .modal-header {

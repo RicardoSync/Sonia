@@ -88,21 +88,21 @@
           {
             label: 'Cotizado',
             data: cotizado,
-            backgroundColor: esOscuro ? 'rgba(45, 212, 191, 0.78)' : 'rgba(15, 118, 110, 0.85)',
+            backgroundColor: esOscuro ? 'rgba(122, 165, 220, 0.8)' : 'rgba(15, 45, 82, 0.88)',
             borderRadius: 6,
             maxBarThickness: 36,
           },
           {
             label: 'Aprobado / Pagado',
             data: aprobadoPagado,
-            backgroundColor: esOscuro ? 'rgba(74, 222, 128, 0.78)' : 'rgba(21, 128, 61, 0.85)',
+            backgroundColor: esOscuro ? 'rgba(60, 194, 140, 0.82)' : 'rgba(30, 158, 110, 0.88)',
             borderRadius: 6,
             maxBarThickness: 36,
           },
           {
             label: 'Cobrado en abonos',
             data: cobrado,
-            backgroundColor: esOscuro ? 'rgba(148, 163, 184, 0.72)' : 'rgba(18, 33, 30, 0.78)',
+            backgroundColor: esOscuro ? 'rgba(148, 165, 188, 0.72)' : 'rgba(127, 148, 177, 0.8)',
             borderRadius: 6,
             maxBarThickness: 36,
           },
@@ -120,7 +120,7 @@
               usePointStyle: true,
               boxWidth: 8,
               padding: 16,
-              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
+              font: { family: "'Manrope', sans-serif", size: 12, weight: '600' },
             },
           },
           tooltip: {
@@ -134,7 +134,7 @@
             grid: { display: false },
             ticks: {
               color: colorTexto,
-              font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' },
+              font: { family: "'Manrope', sans-serif", size: 12, weight: '600' },
             },
           },
           y: {
@@ -143,7 +143,7 @@
             ticks: {
               color: colorTexto,
               callback: (val) => SoniaApp.moneda(val),
-              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
+              font: { family: "'Manrope', sans-serif", size: 11 },
             },
           },
         },

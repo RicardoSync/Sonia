@@ -107,6 +107,30 @@ function estaAutenticado(): bool
 }
 
 /**
+ * Indica si la sesión actual es del modo demo (botón "Demo" del login, sin cuenta).
+ *
+ * @return bool
+ */
+function esModoDemo(): bool
+{
+    return !empty($_SESSION['es_demo']);
+}
+
+/**
+ * Respuesta estándar para acciones deshabilitadas en el modo demo.
+ *
+ * @return array{ok: bool, demo: bool, mensaje: string}
+ */
+function respuestaBloqueoDemo(string $accion = 'Esta acción'): array
+{
+    return [
+        'ok' => false,
+        'demo' => true,
+        'mensaje' => $accion . ' no está disponible en el modo demo. Crea tu cuenta gratis para usarla.',
+    ];
+}
+
+/**
  * Destruye por completo la sesión activa y su cookie asociada.
  *
  * @return void

@@ -42,6 +42,25 @@
 
           <!--begin::End Navbar Links-->
           <ul class="navbar-nav ms-auto align-items-center gap-2">
+            <?php if (esModoDemo()): ?>
+            <!-- Aviso de modo demo -->
+            <li class="nav-item">
+              <span
+                class="badge rounded-pill text-bg-warning d-inline-flex align-items-center gap-1 px-3 py-2"
+                title="Datos de ejemplo compartidos. Se reinician automáticamente cada hora."
+              >
+                <i class="bi bi-eye"></i>Modo demo
+              </span>
+            </li>
+            <li class="nav-item d-none d-md-block">
+              <a
+                href="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/Controller/AuthController.php?accion=logout&amp;registro=1"
+                class="btn btn-success btn-sm px-3"
+              >
+                Crear mi cuenta
+              </a>
+            </li>
+            <?php endif; ?>
             <!-- Acceso directo para crear presupuesto -->
             <li class="nav-item d-none d-sm-block">
               <a
@@ -100,7 +119,7 @@
             <li class="nav-item dropdown user-menu">
               <a href="#" class="nav-link dropdown-toggle sonia-user-pill" data-bs-toggle="dropdown">
                 <img
-                  src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
+                  src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-app-icon.svg"
                   class="user-image rounded-circle"
                   alt="Usuario"
                 />

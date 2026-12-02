@@ -47,12 +47,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
 
     <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/modulos/layout/theme-init.js"></script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    />
+<?php require __DIR__ . '/View/Layouts/brand_head.php'; ?>
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
@@ -113,16 +108,8 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       }
 
       .sonia-auth-brand img {
-        height: 32px;
+        height: 34px;
         width: auto;
-        border-radius: 7px;
-      }
-
-      .sonia-auth-brand span {
-        font-size: 1.15rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        color: var(--sonia-ink);
       }
 
       .sonia-auth-inner {
@@ -200,9 +187,9 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
         align-items: flex-end;
         padding: 4rem 4.75rem;
         color: #ffffff;
-        background-color: #12211e;
+        background-color: #0f2d52;
         background-image:
-          linear-gradient(155deg, rgba(18, 33, 30, 0.62) 0%, rgba(15, 76, 70, 0.64) 48%, rgba(10, 20, 18, 0.92) 100%),
+          linear-gradient(155deg, rgba(15, 45, 82, 0.6) 0%, rgba(15, 45, 82, 0.7) 48%, rgba(8, 22, 42, 0.94) 100%),
           url('<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/login-hero-bg.jpg');
         background-size: cover;
         background-position: center;
@@ -224,7 +211,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       .sonia-hero-desc {
         font-size: 1.06rem;
         line-height: 1.65;
-        color: rgba(237, 243, 241, 0.88);
+        color: rgba(232, 238, 246, 0.88);
         margin: 0 0 2.5rem;
         max-width: 56ch;
       }
@@ -238,7 +225,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       }
 
       .sonia-pillar {
-        border-left: 2px solid #2dd4bf;
+        border-left: 2px solid #3cc28c;
         padding-left: 0.95rem;
       }
 
@@ -252,7 +239,7 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       .sonia-pillar p {
         font-size: 0.83rem;
         line-height: 1.5;
-        color: rgba(226, 236, 233, 0.8);
+        color: rgba(214, 225, 239, 0.82);
         margin: 0;
       }
 
@@ -288,10 +275,15 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       <aside class="sonia-auth-panel">
         <div class="sonia-auth-brand">
           <img
-            src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/sonia-emblem.png"
+            class="sonia-logo-on-light"
+            src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo.svg"
             alt="Sonia"
           />
-          <span>Sonia</span>
+          <img
+            class="sonia-logo-on-dark"
+            src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo-reverse.svg"
+            alt="Sonia"
+          />
         </div>
 
         <div class="sonia-auth-inner">
@@ -380,9 +372,21 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
 
             <div class="pt-3 mt-3 border-top">
               <p class="text-secondary small mb-2">¿Aún no tienes espacio en Sonia?</p>
-              <button type="button" class="btn btn-outline-primary btn-sm w-100" id="btnMostrarRegistro">
-                Crear cuenta
-              </button>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm flex-fill" id="btnMostrarRegistro">
+                  Crear cuenta
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-success btn-sm flex-fill"
+                  id="btnEntrarDemo"
+                  data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                  title="Explora Sonia con datos de ejemplo, sin crear cuenta"
+                >
+                  <i class="bi bi-play-circle me-1"></i>Demo
+                </button>
+              </div>
+              <p class="form-text mb-0 mt-2">El demo usa datos de ejemplo y se reinicia cada hora.</p>
             </div>
           </div>
 
@@ -486,6 +490,12 @@ $abrirRegistro = isset($_GET['registro']) && $_GET['registro'] === '1';
       <!-- Panel Derecho (70%): Imagen de fondo y descripción del sistema -->
       <section class="sonia-hero-panel" aria-label="Descripción de Sonia">
         <div class="sonia-hero-content">
+          <img
+            src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/img/brand/sonia-logo-reverse.svg"
+            alt=""
+            aria-hidden="true"
+            style="height: 44px; width: auto; margin-bottom: 1.75rem;"
+          />
           <h2 class="sonia-hero-title">
             Presupuestos claros, clientes ordenados y cobros sin sorpresas.
           </h2>

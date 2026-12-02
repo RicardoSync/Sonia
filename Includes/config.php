@@ -41,6 +41,7 @@ $pass = (string) (getenv('SONIA_DB_PASS') ?: '');
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/TenantManager.php';
+require_once __DIR__ . '/DemoManager.php';
 
 $tenantManager = new TenantManager();
 $tenant_map = $tenantManager->leerMapaTenants();
@@ -132,7 +133,8 @@ if (php_sapi_name() === "cli") {
     // 1. Prioridad máxima: sesión autenticada con tenant_db resuelto por correo electrónico
     if (!empty($_SESSION['autenticado']) && !empty($_SESSION['tenant_db'])) {
         $dbSesion = (string) $_SESSION['tenant_db'];
-        if ($tenantManager->esDbRegistrada($dbSesion)) {
+        $esSesionDemo = !empty($_SESSION['es_demo']) && $dbSesion === SONIA_DEMO_DB;
+        if ($esSesionDemo || $tenantManager->esDbRegistrada($dbSesion)) {
             $db = $dbSesion;
             $subdominio = (string) ($_SESSION['tenant_email'] ?? $subdominio_req);
             $conexion = conectarBaseDatosTenant($db);
