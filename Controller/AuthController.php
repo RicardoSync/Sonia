@@ -20,6 +20,7 @@
 
 require_once __DIR__ . '/../Includes/auth.php';
 require_once __DIR__ . '/../Includes/TenantManager.php';
+require_once __DIR__ . '/../Includes/DemoManager.php';
 require_once __DIR__ . '/../Includes/Mailer.php';
 require_once __DIR__ . '/../DAO/UsuarioDAO.php';
 
@@ -363,6 +364,62 @@ class AuthController
     }
 
     /**
+     * Abre una sesión en el modo demo compartido (sin cuenta ni registro).
+     * La BD demo se crea o reinicia automáticamente cada hora.
+     *
+     * @param array<string, mixed> $input Datos recibidos por POST/JSON
+     * @return array<string, mixed>
+     */
+    public function demo(array $input): array
+    {
+        global $host, $user, $pass;
+
+        iniciarSesionSegura();
+
+        $csrf = isset($input['csrf_token']) ? (string) $input['csrf_token'] : null;
+        if (!validarTokenCsrf($csrf)) {
+            return [
+                'ok' => false,
+                'http_code' => 403,
+                'recargar_token' => true,
+                'mensaje' => 'La sesión del formulario expiró. Recarga la página e intenta nuevamente.',
+            ];
+        }
+
+        $demoManager = new DemoManager();
+        if (!$demoManager->asegurarBaseDemo((string) $host, (string) $user, (string) $pass)) {
+            return [
+                'ok' => false,
+                'http_code' => 503,
+                'mensaje' => 'El demo no está disponible en este momento. Intenta más tarde.',
+            ];
+        }
+
+        $usr = $demoManager->usuarioDemo();
+
+        session_regenerate_id(true);
+
+        $_SESSION['autenticado'] = true;
+        $_SESSION['es_demo'] = true;
+        $_SESSION['id_usuario'] = $usr['id'];
+        $_SESSION['nombre_usuario'] = $usr['nombre'];
+        $_SESSION['usuario_login'] = $usr['usuario'];
+        $_SESSION['rol'] = $usr['rol'];
+        $_SESSION['tenant_db'] = SONIA_DEMO_DB;
+        $_SESSION['tenant_email'] = $usr['usuario'];
+        $_SESSION['ultimo_acceso'] = time();
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        unset($_SESSION['login_form_ts']);
+
+        return [
+            'ok' => true,
+            'http_code' => 200,
+            'mensaje' => 'Bienvenido al demo de Sonia.',
+            'redirect' => obtenerBaseUrlProyecto() . '/index.php',
+        ];
+    }
+
+    /**
      * Cierra la sesión activa del usuario.
      *
      * @return array<string, mixed>
@@ -410,13 +467,18 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
 
     if ($accion === 'logout' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         $res = $controller->logout();
-        header('Location: ' . $res['redirect']);
+        $destino = $res['redirect'];
+        if (($payload['registro'] ?? '') === '1') {
+            $destino .= '?registro=1';
+        }
+        header('Location: ' . $destino);
         exit;
     }
 
     $respuesta = match ($accion) {
         'login' => $controller->login($payload),
         'registrar' => $controller->registrar($payload),
+        'demo' => $controller->demo($payload),
         'logout' => $controller->logout(),
         default => ['ok' => false, 'http_code' => 400, 'mensaje' => 'Acción de autenticación no válida.'],
     };

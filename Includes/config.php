@@ -134,6 +134,10 @@ if (php_sapi_name() === "cli") {
     if (!empty($_SESSION['autenticado']) && !empty($_SESSION['tenant_db'])) {
         $dbSesion = (string) $_SESSION['tenant_db'];
         $esSesionDemo = !empty($_SESSION['es_demo']) && $dbSesion === SONIA_DEMO_DB;
+        if ($esSesionDemo) {
+            // Reinicia los datos de ejemplo si ya pasó una hora desde la última carga
+            (new DemoManager())->asegurarBaseDemo($host, $user, $pass);
+        }
         if ($esSesionDemo || $tenantManager->esDbRegistrada($dbSesion)) {
             $db = $dbSesion;
             $subdominio = (string) ($_SESSION['tenant_email'] ?? $subdominio_req);
