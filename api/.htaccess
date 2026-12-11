@@ -1,0 +1,29 @@
+# Archivo: api/.htaccess
+# Tipo: Configuración Apache de la API móvil
+# Sistema: Sonia
+# Desarrollador: Software Escobedo
+#
+# Envía todas las rutas /api/{recurso} a index.php y conserva el encabezado
+# Authorization (Apache con PHP-FPM/CGI lo descarta si no se reenvía).
+
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^([a-z_]+)/?$ index.php?recurso=$1 [QSA,L]
+</IfModule>
+
+# Solo index.php es accesible por HTTP; el resto de los archivos PHP son internos
+<FilesMatch "\.php$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+<Files "index.php">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+</Files>
