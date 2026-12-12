@@ -58,6 +58,45 @@ class PagoPresupuestoController
     }
 
     /**
+     * Historial de cobros con filtros (fecha_inicio, fecha_fin, metodo_pago, cliente_id, busqueda),
+     * resumen del filtro completo (total cobrado, cantidad, promedio, desglose por método) y paginación
+     * (pagina desde 1, por_pagina de 1 a 100, 30 por defecto).
+     */
+    public function historial(array $filtros = []): array
+    {
+        $pagina = max(1, (int) ($filtros['pagina'] ?? 1));
+        $porPagina = (int) ($filtros['por_pagina'] ?? 30);
+        $porPagina = $porPagina >= 1 && $porPagina <= 100 ? $porPagina : 30;
+
+        $inicio = trim((string) ($filtros['fecha_inicio'] ?? ''));
+        $fin = trim((string) ($filtros['fecha_fin'] ?? ''));
+        if ($inicio !== '' && $fin !== '' && $inicio > $fin) {
+            return ['ok' => false, 'mensaje' => 'La fecha inicial no puede ser posterior a la final.'];
+        }
+
+        $r = $this->pagoDAO->buscarHistorial($filtros, $porPagina, ($pagina - 1) * $porPagina);
+        $data = array_map(static fn(PagoPresupuestoDTO $p) => $p->toArray(), $r['pagos']);
+
+        return [
+            'ok' => true,
+            'data' => $data,
+            'resumen' => [
+                'total_cobrado' => $r['total_cobrado'],
+                'cantidad' => $r['total'],
+                'promedio' => $r['total'] > 0 ? round($r['total_cobrado'] / $r['total'], 2) : 0.0,
+                'por_metodo' => $r['por_metodo'],
+            ],
+            'paginacion' => [
+                'pagina' => $pagina,
+                'por_pagina' => $porPagina,
+                'total' => $r['total'],
+                'hay_mas' => $pagina * $porPagina < $r['total'],
+            ],
+            'metodos' => $this->pagoDAO->listarMetodosUsados(),
+        ];
+    }
+
+    /**
      * Obtiene un pago específico por ID.
      */
     public function obtener(int $id): array

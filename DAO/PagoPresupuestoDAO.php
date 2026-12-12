@@ -203,6 +203,147 @@ class PagoPresupuestoDAO
     }
 
     /**
+     * Historial de cobros de todos los presupuestos, con filtros, resumen y paginación.
+     *
+     * Filtros (todos opcionales):
+     * - fecha_inicio / fecha_fin (Y-m-d) sobre la fecha de pago.
+     * - metodo_pago: coincidencia exacta.
+     * - cliente_id: pagos de los presupuestos de ese cliente.
+     * - busqueda: folio del recibo, folio del presupuesto, nombre del cliente o referencia.
+     *
+     * @param array<string, mixed> $filtros
+     * @return array{pagos: PagoPresupuestoDTO[], total: int, total_cobrado: float, por_metodo: array<int, array{metodo: string, total: float, cantidad: int}>}
+     */
+    public function buscarHistorial(array $filtros, int $limite, int $offset): array
+    {
+        $where = ' WHERE 1=1';
+        $types = '';
+        $params = [];
+
+        foreach (['fecha_inicio' => '>=', 'fecha_fin' => '<='] as $campo => $op) {
+            $fecha = trim((string) ($filtros[$campo] ?? ''));
+            if ($fecha !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+                $where .= " AND pg.fecha_pago {$op} ?";
+                $types .= 's';
+                $params[] = $fecha;
+            }
+        }
+
+        $metodo = trim((string) ($filtros['metodo_pago'] ?? ''));
+        if ($metodo !== '') {
+            $where .= ' AND pg.metodo_pago = ?';
+            $types .= 's';
+            $params[] = $metodo;
+        }
+
+        $clienteId = (int) ($filtros['cliente_id'] ?? 0);
+        if ($clienteId > 0) {
+            $where .= ' AND p.cliente_id = ?';
+            $types .= 'i';
+            $params[] = $clienteId;
+        }
+
+        $busqueda = trim((string) ($filtros['busqueda'] ?? ''));
+        if ($busqueda !== '') {
+            $like = '%' . $busqueda . '%';
+            $where .= ' AND (pg.folio_recibo LIKE ? OR p.folio LIKE ? OR c.nombre LIKE ? OR pg.referencia LIKE ?)';
+            $types .= 'ssss';
+            array_push($params, $like, $like, $like, $like);
+        }
+
+        $from = ' FROM presupuesto_pagos pg
+                  INNER JOIN presupuestos p ON p.id = pg.presupuesto_id
+                  INNER JOIN clientes c ON c.id = p.cliente_id
+                  LEFT JOIN usuarios u ON u.id = pg.usuario_id';
+
+        // Totales del filtro completo (no solo de la página)
+        $total = 0;
+        $totalCobrado = 0.0;
+        $stmt = $this->db->prepare('SELECT COUNT(*) AS cantidad, COALESCE(SUM(pg.monto), 0) AS cobrado' . $from . $where);
+        if ($stmt) {
+            if ($types !== '') {
+                $stmt->bind_param($types, ...$params);
+            }
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc() ?: [];
+            $total = (int) ($row['cantidad'] ?? 0);
+            $totalCobrado = round((float) ($row['cobrado'] ?? 0), 2);
+            $stmt->close();
+        }
+
+        $porMetodo = [];
+        $stmt = $this->db->prepare(
+            'SELECT pg.metodo_pago AS metodo, COALESCE(SUM(pg.monto), 0) AS total, COUNT(*) AS cantidad'
+            . $from . $where . ' GROUP BY pg.metodo_pago ORDER BY total DESC'
+        );
+        if ($stmt) {
+            if ($types !== '') {
+                $stmt->bind_param($types, ...$params);
+            }
+            $stmt->execute();
+            $res = $stmt->get_result();
+            while ($row = $res->fetch_assoc()) {
+                $porMetodo[] = [
+                    'metodo' => (string) $row['metodo'],
+                    'total' => round((float) $row['total'], 2),
+                    'cantidad' => (int) $row['cantidad'],
+                ];
+            }
+            $stmt->close();
+        }
+
+        $pagos = [];
+        $stmt = $this->db->prepare(
+            'SELECT pg.*,
+                    p.folio AS presupuesto_folio,
+                    p.fecha AS presupuesto_fecha,
+                    p.total AS presupuesto_total,
+                    p.estado AS presupuesto_estado,
+                    c.id AS cliente_id,
+                    c.nombre AS cliente_nombre,
+                    c.telefono AS cliente_telefono,
+                    u.nombre AS usuario_nombre'
+            . $from . $where . ' ORDER BY pg.fecha_pago DESC, pg.id DESC LIMIT ? OFFSET ?'
+        );
+        if ($stmt) {
+            $typesPagina = $types . 'ii';
+            $paramsPagina = array_merge($params, [$limite, $offset]);
+            $stmt->bind_param($typesPagina, ...$paramsPagina);
+            $stmt->execute();
+            $res = $stmt->get_result();
+            while ($row = $res->fetch_assoc()) {
+                $pagos[] = PagoPresupuestoDTO::fromArray($row);
+            }
+            $stmt->close();
+        }
+
+        return [
+            'pagos' => $pagos,
+            'total' => $total,
+            'total_cobrado' => $totalCobrado,
+            'por_metodo' => $porMetodo,
+        ];
+    }
+
+    /**
+     * Métodos de pago que ya se han usado (para las opciones de filtro).
+     *
+     * @return string[]
+     */
+    public function listarMetodosUsados(): array
+    {
+        $metodos = [];
+        $res = $this->db->query('SELECT DISTINCT metodo_pago FROM presupuesto_pagos ORDER BY metodo_pago');
+        if ($res) {
+            while ($row = $res->fetch_assoc()) {
+                $metodos[] = (string) $row['metodo_pago'];
+            }
+            $res->free();
+        }
+        return $metodos;
+    }
+
+    /**
      * Lista todos los pagos asociados a los presupuestos de un cliente.
      *
      * @param int $clienteId

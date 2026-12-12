@@ -152,6 +152,7 @@ switch ($recurso) {
         $res = match ($accion) {
             'listar', '' => $c->listar($payload),
             'obtener' => $c->obtener($id),
+            'historial' => $c->historial($payload),
             'registrar' => $c->registrar($payload),
             'eliminar' => $c->eliminar($id),
             default => null,
