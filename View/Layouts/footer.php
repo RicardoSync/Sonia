@@ -61,6 +61,8 @@
     <!-- Utilidades globales y configuración de layout Sonia -->
     <script src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/modulos/layout/layout.js"></script>
 
+    <?php require __DIR__ . '/aviso_app_android.php'; ?>
+
     <?php if (!empty($scriptModulo)): ?>
       <script src="<?= htmlspecialchars($baseUrl . '/' . ltrim($scriptModulo, '/'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <?php endif; ?>

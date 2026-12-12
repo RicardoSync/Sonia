@@ -21,6 +21,7 @@ $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 $urlEntrar = $baseUrl . ($autenticado ? '/index.php' : '/login.php');
 $textoEntrar = $autenticado ? 'Ir a mi panel' : 'Entrar o registrarse';
 $urlGithub = 'https://github.com/RicardoSync/Sonia';
+$urlApp = SONIA_URL_APP_ANDROID;
 ?>
 <!doctype html>
 <html lang="es">
@@ -52,6 +53,7 @@ $urlGithub = 'https://github.com/RicardoSync/Sonia';
         <nav class="barra__nav" aria-label="Secciones">
           <a href="#funciones">Funciones</a>
           <a href="#como-funciona">Cómo funciona</a>
+          <a href="#app-android">App Android</a>
           <a href="<?= $e($urlGithub) ?>" target="_blank" rel="noopener">GitHub</a>
         </nav>
         <a href="<?= $e($urlEntrar) ?>" class="boton boton--primario boton--chico"><?= $e($textoEntrar) ?></a>
@@ -192,6 +194,70 @@ $urlGithub = 'https://github.com/RicardoSync/Sonia';
               <dd>Conexión opcional con la API de AdminWisp para proveedores de internet inalámbrico.</dd>
             </div>
           </dl>
+        </div>
+      </section>
+
+      <!-- App cliente para Android -->
+      <section class="seccion movil" id="app-android" aria-labelledby="tituloApp">
+        <div class="envoltura">
+          <div class="movil__cabeza">
+            <div class="movil__texto">
+              <span class="etiqueta"><i class="bi bi-android2" aria-hidden="true"></i>App para Android</span>
+              <h2 id="tituloApp">Lleva el control desde tu celular.</h2>
+              <p>
+                Sonia también tiene app cliente para Android. Entras con la misma cuenta y ves tu tablero,
+                armas presupuestos con tu catálogo y revisas cuánto te deben, estés donde estés.
+              </p>
+            </div>
+
+            <div class="descarga">
+              <img
+                class="descarga__qr"
+                src="<?= $e($baseUrl) ?>/assets/img/app/qr-descarga-android.svg"
+                alt="Código QR para descargar la app de Sonia para Android"
+                width="128"
+                height="128"
+              />
+              <div class="descarga__texto">
+                <strong>Escanea con tu celular</strong>
+                <span>o descarga el instalador directamente.</span>
+                <a href="<?= $e($urlApp) ?>" class="boton boton--primario boton--chico" target="_blank" rel="noopener">
+                  <i class="bi bi-download" aria-hidden="true"></i>Descargar APK
+                </a>
+                <small>Android puede pedirte permitir apps de origen desconocido.</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="escenario" aria-label="Capturas de la app">
+            <figure class="telefono telefono--izq">
+              <div class="telefono__marco">
+                <picture>
+                  <source srcset="<?= $e($baseUrl) ?>/assets/img/app/app-presupuestos.webp" type="image/webp" />
+                  <img src="<?= $e($baseUrl) ?>/assets/img/app/app-presupuestos.jpg" alt="Lista de presupuestos con el porcentaje cobrado de cada uno" width="540" height="1101" loading="lazy" />
+                </picture>
+              </div>
+              <figcaption><strong>Presupuestos</strong>Busca por folio o cliente y ve cuánto lleva cobrado cada uno.</figcaption>
+            </figure>
+            <figure class="telefono telefono--centro">
+              <div class="telefono__marco">
+                <picture>
+                  <source srcset="<?= $e($baseUrl) ?>/assets/img/app/app-tablero.webp" type="image/webp" />
+                  <img src="<?= $e($baseUrl) ?>/assets/img/app/app-tablero.jpg" alt="Tablero de la app con total cotizado, pendientes, clientes y gráfica de los últimos 3 meses" width="540" height="1101" loading="lazy" />
+                </picture>
+              </div>
+              <figcaption><strong>Tablero</strong>Lo cotizado, pendiente y cobrado, con los últimos 3 meses.</figcaption>
+            </figure>
+            <figure class="telefono telefono--der">
+              <div class="telefono__marco">
+                <picture>
+                  <source srcset="<?= $e($baseUrl) ?>/assets/img/app/app-catalogo.webp" type="image/webp" />
+                  <img src="<?= $e($baseUrl) ?>/assets/img/app/app-catalogo.jpg" alt="Agregar concepto a un presupuesto desde el catálogo" width="540" height="1101" loading="lazy" />
+                </picture>
+              </div>
+              <figcaption><strong>Nuevo presupuesto</strong>Agrega conceptos del catálogo o escríbelos a mano.</figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 

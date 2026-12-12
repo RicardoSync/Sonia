@@ -599,3 +599,251 @@ h3 {
     transition: none;
   }
 }
+
+/* ---------- App para Android ---------- */
+.movil__cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto;
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: end;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(30, 158, 110, 0.1);
+  color: var(--verde);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.movil__texto p {
+  color: var(--tinta-suave);
+  margin: 1rem 0 0;
+  max-width: 52ch;
+}
+
+.descarga {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem 1rem 1rem;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--papel);
+  max-width: 27rem;
+}
+
+.descarga__qr {
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+
+.descarga__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.descarga__texto span {
+  color: var(--tinta-suave);
+  font-size: 0.92rem;
+  margin-bottom: 0.55rem;
+}
+
+.descarga__texto small {
+  margin-top: 0.55rem;
+  color: var(--tinta-suave);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Escenario: tres teléfonos en abanico sobre un fondo suave de marca */
+.escenario {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  padding: clamp(2.5rem, 5vw, 4rem) clamp(1.5rem, 5vw, 4.5rem) clamp(2rem, 4vw, 3rem);
+  border-radius: 28px;
+  background:
+    radial-gradient(60% 70% at 50% 35%, rgba(60, 194, 140, 0.18), transparent 70%),
+    linear-gradient(180deg, var(--niebla), #f7f9fc);
+  overflow: hidden;
+}
+
+.escenario::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(70%, 640px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px dashed rgba(15, 45, 82, 0.08);
+  pointer-events: none;
+}
+
+.telefono {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.telefono__marco {
+  position: relative;
+  width: 100%;
+  max-width: 270px;
+  padding: 10px;
+  border-radius: 38px;
+  background: linear-gradient(160deg, #1b3d68, var(--azul-hondo));
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+    0 30px 60px -25px rgba(10, 33, 64, 0.55),
+    0 12px 24px -12px rgba(10, 33, 64, 0.35);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+/* Cámara frontal */
+.telefono__marco::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #08182e;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.05);
+  z-index: 1;
+}
+
+.telefono__marco img {
+  width: 100%;
+  height: auto;
+  border-radius: 29px;
+  padding-top: 22px;
+  background: #f4f6fa;
+}
+
+.telefono--izq .telefono__marco {
+  transform: translateY(2.5rem) rotate(-4deg);
+}
+
+.telefono--der .telefono__marco {
+  transform: translateY(2.5rem) rotate(4deg);
+}
+
+.telefono--centro .telefono__marco {
+  max-width: 290px;
+}
+
+.telefono:hover .telefono__marco {
+  transform: translateY(-6px) rotate(0deg);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+    0 40px 70px -25px rgba(10, 33, 64, 0.6),
+    0 14px 28px -12px rgba(10, 33, 64, 0.35);
+}
+
+.telefono figcaption {
+  margin-top: 1.75rem;
+  max-width: 26ch;
+  text-align: center;
+  font-size: 0.92rem;
+  color: var(--tinta-suave);
+  line-height: 1.45;
+}
+
+.telefono--izq figcaption,
+.telefono--der figcaption {
+  margin-top: 4.25rem;
+}
+
+.telefono figcaption strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--tinta);
+  font-size: 1rem;
+}
+
+@media (max-width: 960px) {
+  .movil__cabeza {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+/* En celular: carrusel horizontal con deslizamiento */
+@media (max-width: 720px) {
+  .escenario {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 2rem 12vw 1.75rem;
+    margin-inline: -1.25rem;
+    border-radius: 0;
+    scrollbar-width: none;
+  }
+
+  .escenario::-webkit-scrollbar {
+    display: none;
+  }
+
+  .escenario::before {
+    display: none;
+  }
+
+  .telefono {
+    flex: 0 0 72vw;
+    scroll-snap-align: center;
+  }
+
+  .telefono--centro {
+    order: -1;
+  }
+
+  .telefono__marco,
+  .telefono--centro .telefono__marco,
+  .telefono--izq .telefono__marco,
+  .telefono--der .telefono__marco {
+    max-width: 260px;
+    transform: none;
+  }
+
+  .telefono figcaption,
+  .telefono--izq figcaption,
+  .telefono--der figcaption {
+    margin-top: 1.25rem;
+  }
+
+  .descarga {
+    max-width: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .descarga {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telefono__marco {
+    transition: none;
+  }
+}

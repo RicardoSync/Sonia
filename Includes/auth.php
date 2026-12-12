@@ -14,6 +14,9 @@
 /** @var int Tiempo máximo de inactividad de sesión en segundos (2 horas) */
 const SONIA_TIMEOUT_INACTIVIDAD = 7200;
 
+/** @var string Enlace de descarga del APK de la app cliente para Android (también va en el QR) */
+const SONIA_URL_APP_ANDROID = 'https://www.mediafire.com/file/vxo6yb5j33kth7j/soniapp.apk/file';
+
 /**
  * Inicia o reanuda la sesión PHP con parámetros endurecidos contra robo de cookies y fijación.
  *

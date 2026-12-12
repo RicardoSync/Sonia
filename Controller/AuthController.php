@@ -353,6 +353,7 @@ class AuthController
         $_SESSION['tenant_email'] = $registro->getUsuario();
         $_SESSION['ultimo_acceso'] = time();
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['sugerir_app_android'] = true;
         unset($_SESSION['login_form_ts']);
 
         return [
@@ -409,6 +410,7 @@ class AuthController
         $_SESSION['tenant_email'] = $usr['usuario'];
         $_SESSION['ultimo_acceso'] = time();
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['sugerir_app_android'] = true;
         unset($_SESSION['login_form_ts']);
 
         return [
