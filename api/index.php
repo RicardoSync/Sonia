@@ -20,41 +20,25 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Includes/env.php';
-require_once __DIR__ . '/../Includes/auth.php';
+// Se usa el MISMO Includes/config.php que la web: credenciales de MySQL ($host, $user, $pass)
+// y la función conectarBaseDatosTenant(). Así la API se conecta exactamente igual que el panel.
+require_once __DIR__ . '/../Includes/config.php';
 require_once __DIR__ . '/ApiAuth.php';
 
-date_default_timezone_set('America/Mexico_City');
-ini_set('display_errors', '0');
-
-$host = (string) (getenv('SONIA_DB_HOST') ?: 'localhost');
-$user = (string) (getenv('SONIA_DB_USER') ?: '');
-$pass = (string) (getenv('SONIA_DB_PASS') ?: '');
-
-/**
- * Abre una conexión MySQLi hacia la BD de una cuenta (misma lógica que Includes/config.php).
- */
-if (!function_exists('conectarBaseDatosTenant')) {
-    function conectarBaseDatosTenant(string $dbName): ?mysqli
-    {
-        global $host, $user, $pass;
-
-        if ($dbName === '' || !preg_match('/^[a-zA-Z0-9_]+$/', $dbName)) {
-            return null;
-        }
-
-        mysqli_report(MYSQLI_REPORT_OFF);
-        $conn = @new mysqli($host, $user, $pass, $dbName);
-        if ($conn->connect_error) {
-            error_log("API Sonia: error de conexión BD '{$dbName}': " . $conn->connect_error);
-            return null;
-        }
-
-        $conn->set_charset('utf8mb4');
-        $conn->query('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
-        return $conn;
-    }
+// config.php abre una sesión PHP para la web; la API no usa cookies: se descarta sin guardarla
+// y se libera la conexión por dominio que pudo abrir (la API abre la suya según el token).
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_abort();
 }
+header_remove('Set-Cookie');
+header_remove('Content-Security-Policy');
+if (isset($conexion) && $conexion instanceof mysqli) {
+    $conexion->close();
+}
+$conexion = null;
+$_SESSION = [];
+
+ini_set('display_errors', '0');
 
 /**
  * Envía una respuesta JSON y termina la ejecución.
