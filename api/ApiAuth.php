@@ -54,7 +54,9 @@ class ApiAuth
             return ['ok' => false, 'http_code' => 400, 'mensaje' => 'Ingresa tu correo electrónico y contraseña.'];
         }
 
-        $db = $this->tenantManager->obtenerDbPorCorreo($correo);
+        // Igual que la web (Includes/config.php): primero el correo en tenants.json;
+        // si no está, la BD asignada al dominio del servidor (cuentas heredadas).
+        [$claveTenant, $db] = $this->resolverTenant($correo);
         $conn = $db !== null ? conectarBaseDatosTenant($db) : null;
 
         if ($conn === null) {
@@ -108,6 +110,7 @@ class ApiAuth
         $token = self::firmar([
             'sub' => (int) $registro->getId(),
             'em' => $correo,
+            'tk' => $claveTenant,
             'db' => $db,
             'pv' => self::huellaPassword($hash),
             'iat' => $ahora,
@@ -140,11 +143,13 @@ class ApiAuth
         }
 
         $correo = (string) ($datos['em'] ?? '');
+        $claveTenant = (string) ($datos['tk'] ?? $correo);
         $db = (string) ($datos['db'] ?? '');
         $id = (int) ($datos['sub'] ?? 0);
 
         // La cuenta debe seguir registrada con la misma BD (si se eliminó, el token muere)
-        if ($id <= 0 || $db === '' || $this->tenantManager->obtenerDbPorCorreo($correo) !== $db) {
+        $mapa = $this->tenantManager->leerMapaTenants();
+        if ($id <= 0 || $db === '' || ($mapa[$claveTenant] ?? null) !== $db) {
             return null;
         }
 
@@ -178,6 +183,29 @@ class ApiAuth
         ];
 
         return $conn;
+    }
+
+    /**
+     * Resuelve la BD de la cuenta con la misma prioridad que Includes/config.php:
+     * 1) el correo registrado en tenants.json; 2) la primera parte del dominio
+     * (ej. "softwarescobedo" en softwarescobedo.com.mx) para cuentas heredadas.
+     *
+     * @return array{0: string, 1: string|null} [clave en tenants.json, nombre de la BD]
+     */
+    private function resolverTenant(string $correo): array
+    {
+        $mapa = $this->tenantManager->leerMapaTenants();
+        if ($correo !== '' && !empty($mapa[$correo]) && is_string($mapa[$correo])) {
+            return [$correo, $mapa[$correo]];
+        }
+
+        $hostSinPuerto = strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
+        $claveHost = explode('.', $hostSinPuerto)[0] ?? '';
+        if ($claveHost !== '' && !empty($mapa[$claveHost]) && is_string($mapa[$claveHost])) {
+            return [$claveHost, $mapa[$claveHost]];
+        }
+
+        return ['', null];
     }
 
     /**
